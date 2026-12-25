@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Packaging / Lambda artifacts
+lambda_worker/build/
+lambda_worker/*.zip
+
+# Environment files
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+*.tsbuildinfo
+
+# OS / Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

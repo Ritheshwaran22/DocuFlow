@@ -1,0 +1,264 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --bg-light: #f6f7f9;
+  --surface-light: #ffffff;
+  --surface-muted-light: #eef1f5;
+  --border-light: #d0d7e2;
+  --border-strong-light: #8f9bb0;
+  --text-light: #101828;
+  --text-muted-light: #475467;
+  --accent-light: #0f52ba;
+  --accent-hover-light: #0b3f91;
+  --accent-soft-light: #e8f0fc;
+  --accent-fg-light: #ffffff;
+
+  --status-processing-bg-light: #e8f0fc;
+  --status-processing-fg-light: #0b4194;
+  --status-processing-border-light: #93b8f0;
+  --status-completed-bg-light: #e6f6ee;
+  --status-completed-fg-light: #0c5d37;
+  --status-completed-border-light: #86d3ae;
+  --status-failed-bg-light: #fdecec;
+  --status-failed-fg-light: #9f1b1b;
+  --status-failed-border-light: #efb0b0;
+
+  --bg-dark: #0d1117;
+  --surface-dark: #141a23;
+  --surface-muted-dark: #1c2430;
+  --border-dark: #2c3747;
+  --border-strong-dark: #5b6b82;
+  --text-dark: #f0f4f8;
+  --text-muted-dark: #a6b2c2;
+  --accent-dark: #60a5fa;
+  --accent-hover-dark: #8abdfa;
+  --accent-soft-dark: #15253d;
+  --accent-fg-dark: #081220;
+
+  --status-processing-bg-dark: #132540;
+  --status-processing-fg-dark: #93c5fd;
+  --status-processing-border-dark: #2e5694;
+  --status-completed-bg-dark: #0e2a1e;
+  --status-completed-fg-dark: #6ee7b7;
+  --status-completed-border-dark: #1f6b4b;
+  --status-failed-bg-dark: #341517;
+  --status-failed-fg-dark: #fca5a5;
+  --status-failed-border-dark: #8c2f34;
+
+  --bg: var(--bg-light);
+  --surface: var(--surface-light);
+  --surface-muted: var(--surface-muted-light);
+  --border: var(--border-light);
+  --border-strong: var(--border-strong-light);
+  --text: var(--text-light);
+  --text-muted: var(--text-muted-light);
+  --accent: var(--accent-light);
+  --accent-hover: var(--accent-hover-light);
+  --accent-soft: var(--accent-soft-light);
+  --accent-fg: var(--accent-fg-light);
+
+  --status-processing-bg: var(--status-processing-bg-light);
+  --status-processing-fg: var(--status-processing-fg-light);
+  --status-processing-border: var(--status-processing-border-light);
+  --status-completed-bg: var(--status-completed-bg-light);
+  --status-completed-fg: var(--status-completed-fg-light);
+  --status-completed-border: var(--status-completed-border-light);
+  --status-failed-bg: var(--status-failed-bg-light);
+  --status-failed-fg: var(--status-failed-fg-light);
+  --status-failed-border: var(--status-failed-border-light);
+
+  @media (prefers-color-scheme: dark) {
+    --bg: var(--bg-dark);
+    --surface: var(--surface-dark);
+    --surface-muted: var(--surface-muted-dark);
+    --border: var(--border-dark);
+    --border-strong: var(--border-strong-dark);
+    --text: var(--text-dark);
+    --text-muted: var(--text-muted-dark);
+    --accent: var(--accent-dark);
+    --accent-hover: var(--accent-hover-dark);
+    --accent-soft: var(--accent-soft-dark);
+    --accent-fg: var(--accent-fg-dark);
+
+    --status-processing-bg: var(--status-processing-bg-dark);
+    --status-processing-fg: var(--status-processing-fg-dark);
+    --status-processing-border: var(--status-processing-border-dark);
+    --status-completed-bg: var(--status-completed-bg-dark);
+    --status-completed-fg: var(--status-completed-fg-dark);
+    --status-completed-border: var(--status-completed-border-dark);
+    --status-failed-bg: var(--status-failed-bg-dark);
+    --status-failed-fg: var(--status-failed-fg-dark);
+    --status-failed-border: var(--status-failed-border-dark);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --bg: light-dark(var(--bg-light), var(--bg-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --surface-muted: light-dark(var(--surface-muted-light), var(--surface-muted-dark));
+    --border: light-dark(var(--border-light), var(--border-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --text: light-dark(var(--text-light), var(--text-dark));
+    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
+    --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+    --accent-fg: light-dark(var(--accent-fg-light), var(--accent-fg-dark));
+
+    --status-processing-bg: light-dark(
+      var(--status-processing-bg-light),
+      var(--status-processing-bg-dark)
+    );
+    --status-processing-fg: light-dark(
+      var(--status-processing-fg-light),
+      var(--status-processing-fg-dark)
+    );
+    --status-processing-border: light-dark(
+      var(--status-processing-border-light),
+      var(--status-processing-border-dark)
+    );
+    --status-completed-bg: light-dark(
+      var(--status-completed-bg-light),
+      var(--status-completed-bg-dark)
+    );
+    --status-completed-fg: light-dark(
+      var(--status-completed-fg-light),
+      var(--status-completed-fg-dark)
+    );
+    --status-completed-border: light-dark(
+      var(--status-completed-border-light),
+      var(--status-completed-border-dark)
+    );
+    --status-failed-bg: light-dark(
+      var(--status-failed-bg-light),
+      var(--status-failed-bg-dark)
+    );
+    --status-failed-fg: light-dark(
+      var(--status-failed-fg-light),
+      var(--status-failed-fg-dark)
+    );
+    --status-failed-border: light-dark(
+      var(--status-failed-border-light),
+      var(--status-failed-border-dark)
+    );
+  }
+
+  color-scheme: light dark;
+  accent-color: var(--accent);
+  scrollbar-color: var(--border-strong) var(--surface-muted);
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  min-block-size: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus-visible {
+  position: fixed;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  z-index: 50;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.5rem;
+  background-color: var(--accent);
+  color: var(--accent-fg);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+:where(a:any-link, button, input, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Native <progress> styling per modern-web-guidance */
+.extraction-progress {
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  display: block;
+  inline-size: 100%;
+  block-size: 0.5rem;
+  border-radius: 1e5px;
+  container-type: inline-size;
+  background: var(--surface-muted);
+  --progress-bar-indeterminate-size: 32%;
+  --progress-bar-indeterminate-animation-duration: 1.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .extraction-progress {
+    --progress-bar-indeterminate-animation-duration: 8s;
+  }
+}
+
+.extraction-progress:dir(rtl) {
+  --progress-bar-indeterminate-animation: progress-slide
+    var(--progress-bar-indeterminate-animation-duration) infinite linear reverse;
+}
+
+.extraction-progress:indeterminate {
+  --progress-bar-animation: var(
+    --progress-bar-indeterminate-animation,
+    progress-slide var(--progress-bar-indeterminate-animation-duration) infinite linear
+  );
+}
+
+.extraction-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.extraction-progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 1e5px;
+  transition: inline-size 0.3s ease;
+  animation: var(--progress-bar-animation, revert-rule);
+}
+
+.extraction-progress::-moz-progress-bar {
+  background: var(--accent);
+  border-radius: 1e5px;
+  transition: inline-size 0.3s ease;
+  animation: var(--progress-bar-animation, revert-rule);
+}
+
+@keyframes progress-slide {
+  from,
+  to {
+    inline-size: var(--progress-bar-indeterminate-size);
+    margin-right: auto;
+  }
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 100cqi;
+  }
+}
+
+@media (forced-colors: active) {
+  .extraction-progress {
+    border: 1px solid CanvasText;
+  }
+}

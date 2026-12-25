@@ -1,0 +1,13 @@
+[project]
+name = "docuflow-aws"
+version = "1.0.0"
+description = "Event-driven AI document extraction pipeline on AWS (FastAPI, S3, DynamoDB, Lambda, Gemini, Next.js)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v --tb=short"
+filterwarnings = [
+    "ignore::DeprecationWarning:botocore.*",
+]
