@@ -26,3 +26,13 @@ export interface JobRecord {
   created_at?: string | null;
   updated_at?: string | null;
 }
+
+export interface HistoryItem {
+  job_id: string;
+  filename: string;
+  document_type: string;
+  title_or_vendor: string;
+  total_or_key_metric: string | null;
+  completed_at: string;
+  record: JobRecord;
+}

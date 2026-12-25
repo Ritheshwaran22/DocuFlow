@@ -20,19 +20,19 @@ const STATUS_STYLES: Record<
     bg: "var(--status-processing-bg)",
     fg: "var(--status-processing-fg)",
     border: "var(--status-processing-border)",
-    label: "PROCESSING",
+    label: "Processing",
   },
   COMPLETED: {
     bg: "var(--status-completed-bg)",
     fg: "var(--status-completed-fg)",
     border: "var(--status-completed-border)",
-    label: "COMPLETED",
+    label: "Completed",
   },
   FAILED: {
     bg: "var(--status-failed-bg)",
     fg: "var(--status-failed-fg)",
     border: "var(--status-failed-border)",
-    label: "FAILED",
+    label: "Failed",
   },
 };
 
@@ -41,7 +41,7 @@ export function JobStatusBadge({ status }: JobStatusBadgeProps) {
 
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs font-semibold tracking-wide"
+      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide"
       style={{
         backgroundColor: style.bg,
         color: style.fg,
@@ -50,17 +50,17 @@ export function JobStatusBadge({ status }: JobStatusBadgeProps) {
     >
       {status === "PROCESSING" && (
         <CircleNotch
-          size={14}
+          size={13}
           weight="bold"
           className="animate-spin motion-reduce:animate-none"
           aria-hidden="true"
         />
       )}
       {status === "COMPLETED" && (
-        <CheckCircle size={14} weight="bold" aria-hidden="true" />
+        <CheckCircle size={13} weight="fill" aria-hidden="true" />
       )}
       {status === "FAILED" && (
-        <WarningCircle size={14} weight="bold" aria-hidden="true" />
+        <WarningCircle size={13} weight="fill" aria-hidden="true" />
       )}
       <span>{style.label}</span>
     </span>

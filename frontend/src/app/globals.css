@@ -6,62 +6,96 @@
 }
 
 :root {
-  --bg-light: #f6f7f9;
+  /* Light mode — Crisp Porcelain + Obsidian Ink + Signal Emerald */
+  --bg-light: #fafafa;
   --surface-light: #ffffff;
-  --surface-muted-light: #eef1f5;
-  --border-light: #d0d7e2;
-  --border-strong-light: #8f9bb0;
-  --text-light: #101828;
-  --text-muted-light: #475467;
-  --accent-light: #0f52ba;
-  --accent-hover-light: #0b3f91;
-  --accent-soft-light: #e8f0fc;
-  --accent-fg-light: #ffffff;
+  --surface-subtle-light: #f4f4f5;
+  --surface-inset-light: #ececef;
+  --border-light: #e4e4e7;
+  --border-strong-light: #c4c4cc;
+  --text-light: #09090b;
+  --text-muted-light: #52525b;
+  --text-soft-light: #71717a;
 
-  --status-processing-bg-light: #e8f0fc;
-  --status-processing-fg-light: #0b4194;
-  --status-processing-border-light: #93b8f0;
-  --status-completed-bg-light: #e6f6ee;
-  --status-completed-fg-light: #0c5d37;
-  --status-completed-border-light: #86d3ae;
-  --status-failed-bg-light: #fdecec;
-  --status-failed-fg-light: #9f1b1b;
-  --status-failed-border-light: #efb0b0;
+  --primary-bg-light: #09090b;
+  --primary-hover-light: #27272a;
+  --primary-fg-light: #fafafa;
 
-  --bg-dark: #0d1117;
-  --surface-dark: #141a23;
-  --surface-muted-dark: #1c2430;
-  --border-dark: #2c3747;
-  --border-strong-dark: #5b6b82;
-  --text-dark: #f0f4f8;
-  --text-muted-dark: #a6b2c2;
-  --accent-dark: #60a5fa;
-  --accent-hover-dark: #8abdfa;
-  --accent-soft-dark: #15253d;
-  --accent-fg-dark: #081220;
+  --accent-light: #047857;
+  --accent-soft-light: #ecfdf5;
+  --accent-border-light: #a7f3d0;
+  --accent-glow-light: rgb(4 120 87 / 0.08);
+  --dot-light: rgb(9 9 11 / 0.075);
 
-  --status-processing-bg-dark: #132540;
-  --status-processing-fg-dark: #93c5fd;
-  --status-processing-border-dark: #2e5694;
-  --status-completed-bg-dark: #0e2a1e;
+  --status-processing-bg-light: #f4f4f5;
+  --status-processing-fg-light: #18181b;
+  --status-processing-border-light: #d4d4d8;
+  --status-completed-bg-light: #ecfdf5;
+  --status-completed-fg-light: #065f46;
+  --status-completed-border-light: #6ee7b7;
+  --status-failed-bg-light: #fef2f2;
+  --status-failed-fg-light: #991b1b;
+  --status-failed-border-light: #fca5a5;
+
+  --json-key-light: #047857;
+  --json-string-light: #18181b;
+  --json-literal-light: #71717a;
+  --shadow-frame-light: 0 1px 2px rgb(9 9 11 / 0.04), 0 18px 42px -18px rgb(9 9 11 / 0.10);
+
+  /* Dark mode — Carbon Obsidian + Bone White + Signal Emerald */
+  --bg-dark: #09090b;
+  --surface-dark: #101014;
+  --surface-subtle-dark: #16161b;
+  --surface-inset-dark: #1e1e24;
+  --border-dark: rgb(255 255 255 / 0.09);
+  --border-strong-dark: rgb(255 255 255 / 0.18);
+  --text-dark: #f4f4f5;
+  --text-muted-dark: #a1a1aa;
+  --text-soft-dark: #71717a;
+
+  --primary-bg-dark: #f4f4f5;
+  --primary-hover-dark: #ffffff;
+  --primary-fg-dark: #09090b;
+
+  --accent-dark: #34d399;
+  --accent-soft-dark: rgb(16 185 129 / 0.11);
+  --accent-border-dark: rgb(52 211 153 / 0.34);
+  --accent-glow-dark: rgb(16 185 129 / 0.14);
+  --dot-dark: rgb(255 255 255 / 0.055);
+
+  --status-processing-bg-dark: rgb(255 255 255 / 0.06);
+  --status-processing-fg-dark: #e4e4e7;
+  --status-processing-border-dark: rgb(255 255 255 / 0.16);
+  --status-completed-bg-dark: rgb(16 185 129 / 0.12);
   --status-completed-fg-dark: #6ee7b7;
-  --status-completed-border-dark: #1f6b4b;
-  --status-failed-bg-dark: #341517;
+  --status-completed-border-dark: rgb(52 211 153 / 0.38);
+  --status-failed-bg-dark: rgb(239 68 68 / 0.12);
   --status-failed-fg-dark: #fca5a5;
-  --status-failed-border-dark: #8c2f34;
+  --status-failed-border-dark: rgb(248 113 113 / 0.38);
 
+  --json-key-dark: #6ee7b7;
+  --json-string-dark: #f4f4f5;
+  --json-literal-dark: #a1a1aa;
+  --shadow-frame-dark: 0 24px 60px -24px rgb(0 0 0 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.06);
+
+  /* Active bindings with prefers-color-scheme fallback */
   --bg: var(--bg-light);
   --surface: var(--surface-light);
-  --surface-muted: var(--surface-muted-light);
+  --surface-subtle: var(--surface-subtle-light);
+  --surface-inset: var(--surface-inset-light);
   --border: var(--border-light);
   --border-strong: var(--border-strong-light);
   --text: var(--text-light);
   --text-muted: var(--text-muted-light);
+  --text-soft: var(--text-soft-light);
+  --primary-bg: var(--primary-bg-light);
+  --primary-hover: var(--primary-hover-light);
+  --primary-fg: var(--primary-fg-light);
   --accent: var(--accent-light);
-  --accent-hover: var(--accent-hover-light);
   --accent-soft: var(--accent-soft-light);
-  --accent-fg: var(--accent-fg-light);
-
+  --accent-border: var(--accent-border-light);
+  --accent-glow: var(--accent-glow-light);
+  --dot: var(--dot-light);
   --status-processing-bg: var(--status-processing-bg-light);
   --status-processing-fg: var(--status-processing-fg-light);
   --status-processing-border: var(--status-processing-border-light);
@@ -71,20 +105,29 @@
   --status-failed-bg: var(--status-failed-bg-light);
   --status-failed-fg: var(--status-failed-fg-light);
   --status-failed-border: var(--status-failed-border-light);
+  --json-key: var(--json-key-light);
+  --json-string: var(--json-string-light);
+  --json-literal: var(--json-literal-light);
+  --shadow-frame: var(--shadow-frame-light);
 
   @media (prefers-color-scheme: dark) {
     --bg: var(--bg-dark);
     --surface: var(--surface-dark);
-    --surface-muted: var(--surface-muted-dark);
+    --surface-subtle: var(--surface-subtle-dark);
+    --surface-inset: var(--surface-inset-dark);
     --border: var(--border-dark);
     --border-strong: var(--border-strong-dark);
     --text: var(--text-dark);
     --text-muted: var(--text-muted-dark);
+    --text-soft: var(--text-soft-dark);
+    --primary-bg: var(--primary-bg-dark);
+    --primary-hover: var(--primary-hover-dark);
+    --primary-fg: var(--primary-fg-dark);
     --accent: var(--accent-dark);
-    --accent-hover: var(--accent-hover-dark);
     --accent-soft: var(--accent-soft-dark);
-    --accent-fg: var(--accent-fg-dark);
-
+    --accent-border: var(--accent-border-dark);
+    --accent-glow: var(--accent-glow-dark);
+    --dot: var(--dot-dark);
     --status-processing-bg: var(--status-processing-bg-dark);
     --status-processing-fg: var(--status-processing-fg-dark);
     --status-processing-border: var(--status-processing-border-dark);
@@ -94,21 +137,30 @@
     --status-failed-bg: var(--status-failed-bg-dark);
     --status-failed-fg: var(--status-failed-fg-dark);
     --status-failed-border: var(--status-failed-border-dark);
+    --json-key: var(--json-key-dark);
+    --json-string: var(--json-string-dark);
+    --json-literal: var(--json-literal-dark);
+    --shadow-frame: var(--shadow-frame-dark);
   }
 
   @supports (color: light-dark(white, black)) {
     --bg: light-dark(var(--bg-light), var(--bg-dark));
     --surface: light-dark(var(--surface-light), var(--surface-dark));
-    --surface-muted: light-dark(var(--surface-muted-light), var(--surface-muted-dark));
+    --surface-subtle: light-dark(var(--surface-subtle-light), var(--surface-subtle-dark));
+    --surface-inset: light-dark(var(--surface-inset-light), var(--surface-inset-dark));
     --border: light-dark(var(--border-light), var(--border-dark));
     --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
     --text: light-dark(var(--text-light), var(--text-dark));
     --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+    --text-soft: light-dark(var(--text-soft-light), var(--text-soft-dark));
+    --primary-bg: light-dark(var(--primary-bg-light), var(--primary-bg-dark));
+    --primary-hover: light-dark(var(--primary-hover-light), var(--primary-hover-dark));
+    --primary-fg: light-dark(var(--primary-fg-light), var(--primary-fg-dark));
     --accent: light-dark(var(--accent-light), var(--accent-dark));
-    --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
     --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
-    --accent-fg: light-dark(var(--accent-fg-light), var(--accent-fg-dark));
-
+    --accent-border: light-dark(var(--accent-border-light), var(--accent-border-dark));
+    --accent-glow: light-dark(var(--accent-glow-light), var(--accent-glow-dark));
+    --dot: light-dark(var(--dot-light), var(--dot-dark));
     --status-processing-bg: light-dark(
       var(--status-processing-bg-light),
       var(--status-processing-bg-dark)
@@ -133,23 +185,20 @@
       var(--status-completed-border-light),
       var(--status-completed-border-dark)
     );
-    --status-failed-bg: light-dark(
-      var(--status-failed-bg-light),
-      var(--status-failed-bg-dark)
-    );
-    --status-failed-fg: light-dark(
-      var(--status-failed-fg-light),
-      var(--status-failed-fg-dark)
-    );
+    --status-failed-bg: light-dark(var(--status-failed-bg-light), var(--status-failed-bg-dark));
+    --status-failed-fg: light-dark(var(--status-failed-fg-light), var(--status-failed-fg-dark));
     --status-failed-border: light-dark(
       var(--status-failed-border-light),
       var(--status-failed-border-dark)
     );
+    --json-key: light-dark(var(--json-key-light), var(--json-key-dark));
+    --json-string: light-dark(var(--json-string-light), var(--json-string-dark));
+    --json-literal: light-dark(var(--json-literal-light), var(--json-literal-dark));
   }
 
   color-scheme: light dark;
   accent-color: var(--accent);
-  scrollbar-color: var(--border-strong) var(--surface-muted);
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 html,
@@ -159,6 +208,73 @@ body {
   font-family: var(--font-sans);
   min-block-size: 100%;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Faint architectural dot grid + whisper-quiet top emerald wash */
+.app-canvas {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(65rem 28rem at 50% -6rem, var(--accent-glow), transparent 68%),
+    radial-gradient(var(--dot) 1px, transparent 1px);
+  background-size: 100% 100%, 22px 22px;
+}
+
+.workbench-frame {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-frame);
+}
+
+.btn-primary {
+  background-color: var(--primary-bg);
+  color: var(--primary-fg);
+  transition: transform 140ms ease, background-color 140ms ease, opacity 140ms ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes gentle-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.88);
+  }
+}
+
+.status-dot-pulse {
+  animation: gentle-pulse 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .status-dot-pulse {
+    animation: none;
+  }
 }
 
 .visually-hidden:where(:not(:focus-within, :active)) {
@@ -180,8 +296,8 @@ body {
   z-index: 50;
   padding: 0.5rem 0.875rem;
   border-radius: 0.5rem;
-  background-color: var(--accent);
-  color: var(--accent-fg);
+  background-color: var(--primary-bg);
+  color: var(--primary-fg);
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
@@ -196,13 +312,13 @@ body {
 .legal-dialog {
   margin: auto;
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 1rem;
   background-color: var(--surface);
   color: var(--text);
   inline-size: min(92vw, 38rem);
   max-block-size: min(85dvh, 44rem);
-  box-shadow: 0 20px 50px rgb(16 24 40 / 0.18);
+  box-shadow: var(--shadow-frame);
 }
 
 .legal-dialog:modal {
@@ -212,8 +328,8 @@ body {
 .legal-dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: rgb(16 24 40 / 0.52);
-  backdrop-filter: blur(3px);
+  background-color: rgb(9 9 11 / 0.62);
+  backdrop-filter: blur(4px);
 }
 
 @media (forced-colors: active) {
@@ -229,10 +345,10 @@ body {
   overflow: clip;
   display: block;
   inline-size: 100%;
-  block-size: 0.5rem;
+  block-size: 0.375rem;
   border-radius: 1e5px;
   container-type: inline-size;
-  background: var(--surface-muted);
+  background: var(--surface-inset);
   --progress-bar-indeterminate-size: 32%;
   --progress-bar-indeterminate-animation-duration: 1.4s;
 }

@@ -25,7 +25,6 @@ export function LegalModal({ kind, onClose }: LegalModalProps) {
     }
   }, [kind]);
 
-  // Fallback light-dismiss for browsers without native <dialog closedby="any"> (e.g. Safari).
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || "closedBy" in HTMLDialogElement.prototype) return;
@@ -83,9 +82,9 @@ export function LegalModal({ kind, onClose }: LegalModalProps) {
               onClick={() => dialogRef.current?.close()}
               aria-label={`Close ${isPrivacy ? "Privacy Policy" : "Terms of Service"}`}
               autoFocus
-              className="inline-flex min-h-[2.25rem] min-w-[2.25rem] items-center justify-center rounded-lg border transition-transform active:scale-[0.98]"
+              className="inline-flex min-h-[2.25rem] min-w-[2.25rem] items-center justify-center rounded-lg border transition-transform active:scale-[0.97]"
               style={{
-                backgroundColor: "var(--surface-muted)",
+                backgroundColor: "var(--surface-subtle)",
                 borderColor: "var(--border)",
                 color: "var(--text)",
               }}
@@ -110,6 +109,11 @@ export function LegalModal({ kind, onClose }: LegalModalProps) {
                   <strong style={{ color: "var(--text)" }}>No Selling or Sharing.</strong>{" "}
                   DocuFlow never sells, rents, or shares your uploaded documents or extracted
                   data with advertisers or unrelated third parties.
+                </p>
+                <p>
+                  <strong style={{ color: "var(--text)" }}>Local Session History.</strong>{" "}
+                  Recent extraction previews are stored strictly inside your own browser&rsquo;s
+                  local storage and can be cleared at any time with one click.
                 </p>
                 <p>
                   <strong style={{ color: "var(--text)" }}>Document Sensitivity.</strong>{" "}
@@ -149,11 +153,7 @@ export function LegalModal({ kind, onClose }: LegalModalProps) {
             <form method="dialog">
               <button
                 type="submit"
-                className="inline-flex min-h-[2.375rem] items-center justify-center rounded-lg px-4 py-1.5 text-sm font-semibold transition-transform active:scale-[0.98]"
-                style={{
-                  backgroundColor: "var(--accent)",
-                  color: "var(--accent-fg)",
-                }}
+                className="btn-primary inline-flex min-h-[2.375rem] items-center justify-center rounded-lg px-4 py-1.5 text-sm font-semibold"
               >
                 Close
               </button>
