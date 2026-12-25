@@ -37,9 +37,7 @@ function readStringField(
   return null;
 }
 
-function readEntities(
-  data: ExtractedDocument | Record<string, unknown>
-): string[] {
+function readEntities(data: ExtractedDocument | Record<string, unknown>): string[] {
   const val = (data as Record<string, unknown>).entities;
   if (!Array.isArray(val)) return [];
   return val.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
@@ -57,7 +55,7 @@ export function ExtractionResult({ data }: ExtractionResultProps) {
   const titleOrVendor = readStringField(data, "title_or_vendor") ?? "Not specified";
   const date = readStringField(data, "date");
   const totalOrMetric = readStringField(data, "total_or_key_metric");
-  const summary = readStringField(data, "summary") ?? "No summary extracted.";
+  const summary = readStringField(data, "summary") ?? "No summary available.";
   const entities = readEntities(data);
 
   function announce(msg: string) {
@@ -114,20 +112,20 @@ export function ExtractionResult({ data }: ExtractionResultProps) {
             type="button"
             aria-pressed={viewMode === "cards"}
             onClick={() => setViewMode("cards")}
-            className="inline-flex min-h-[2rem] items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1 text-xs font-semibold transition-colors"
+            className="inline-flex min-h-[2.125rem] items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1 text-xs font-semibold transition-colors"
             style={{
               backgroundColor: viewMode === "cards" ? "var(--surface)" : "transparent",
               color: viewMode === "cards" ? "var(--text)" : "var(--text-muted)",
             }}
           >
             <SquaresFour size={14} aria-hidden="true" />
-            Cards
+            Summary Cards
           </button>
           <button
             type="button"
             aria-pressed={viewMode === "json"}
             onClick={() => setViewMode("json")}
-            className="inline-flex min-h-[2rem] items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1 text-xs font-semibold transition-colors"
+            className="inline-flex min-h-[2.125rem] items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1 text-xs font-semibold transition-colors"
             style={{
               backgroundColor: viewMode === "json" ? "var(--surface)" : "transparent",
               color: viewMode === "json" ? "var(--text)" : "var(--text-muted)",
@@ -144,10 +142,7 @@ export function ExtractionResult({ data }: ExtractionResultProps) {
             aria-live="polite"
             className="text-xs font-medium"
             style={{
-              color:
-                copyState === "failed"
-                  ? "var(--status-failed-fg)"
-                  : "var(--text-muted)",
+              color: copyState === "failed" ? "var(--status-failed-fg)" : "var(--text-muted)",
             }}
           >
             {statusMessage}
@@ -155,7 +150,7 @@ export function ExtractionResult({ data }: ExtractionResultProps) {
           <button
             type="button"
             onClick={handleCopyJson}
-            className="inline-flex min-h-[2rem] min-w-[2rem] items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-transform active:scale-[0.98]"
+            className="inline-flex min-h-[2.125rem] min-w-[2.125rem] items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1 text-xs font-semibold transition-transform active:scale-[0.98]"
             style={{
               backgroundColor: "var(--surface)",
               borderColor:
@@ -186,82 +181,70 @@ export function ExtractionResult({ data }: ExtractionResultProps) {
 
       {viewMode === "cards" ? (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <article
-              className="rounded-lg border p-3.5"
+              className="rounded-lg border p-4"
               style={{
                 backgroundColor: "var(--surface-muted)",
                 borderColor: "var(--border)",
               }}
             >
-              <h3
-                className="font-mono text-xs font-medium"
-                style={{ color: "var(--text-muted)" }}
-              >
-                document_type
+              <h3 className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+                Document Type
               </h3>
-              <p className="mt-1 text-sm font-semibold" style={{ color: "var(--text)" }}>
+              <p className="mt-1.5 text-sm font-semibold" style={{ color: "var(--text)" }}>
                 {documentType}
               </p>
             </article>
 
             <article
-              className="rounded-lg border p-3.5"
+              className="rounded-lg border p-4"
               style={{
                 backgroundColor: "var(--surface-muted)",
                 borderColor: "var(--border)",
               }}
             >
-              <h3
-                className="font-mono text-xs font-medium"
-                style={{ color: "var(--text-muted)" }}
-              >
-                title_or_vendor
+              <h3 className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+                Title or Vendor
               </h3>
-              <p className="mt-1 text-sm font-semibold" style={{ color: "var(--text)" }}>
+              <p className="mt-1.5 text-sm font-semibold" style={{ color: "var(--text)" }}>
                 {titleOrVendor}
               </p>
             </article>
 
             <article
-              className="rounded-lg border p-3.5"
+              className="rounded-lg border p-4"
               style={{
                 backgroundColor: "var(--surface-muted)",
                 borderColor: "var(--border)",
               }}
             >
-              <h3
-                className="font-mono text-xs font-medium"
-                style={{ color: "var(--text-muted)" }}
-              >
-                date
+              <h3 className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+                Date
               </h3>
               <p
-                className="mt-1 font-mono text-sm font-semibold"
+                className="mt-1.5 font-mono text-sm font-semibold"
                 style={{ color: date ? "var(--text)" : "var(--text-muted)" }}
               >
-                {date ?? "Not present"}
+                {date ?? "Not found"}
               </p>
             </article>
 
             <article
-              className="rounded-lg border p-3.5"
+              className="rounded-lg border p-4"
               style={{
                 backgroundColor: "var(--surface-muted)",
                 borderColor: "var(--border)",
               }}
             >
-              <h3
-                className="font-mono text-xs font-medium"
-                style={{ color: "var(--text-muted)" }}
-              >
-                total_or_key_metric
+              <h3 className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+                Total or Key Metric
               </h3>
               <p
-                className="mt-1 font-mono text-sm font-semibold"
+                className="mt-1.5 font-mono text-sm font-semibold"
                 style={{ color: totalOrMetric ? "var(--text)" : "var(--text-muted)" }}
               >
-                {totalOrMetric ?? "Not present"}
+                {totalOrMetric ?? "Not found"}
               </p>
             </article>
           </div>
@@ -273,14 +256,11 @@ export function ExtractionResult({ data }: ExtractionResultProps) {
               borderColor: "var(--border)",
             }}
           >
-            <h3
-              className="font-mono text-xs font-medium"
-              style={{ color: "var(--text-muted)" }}
-            >
-              summary
+            <h3 className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+              Summary
             </h3>
             <p
-              className="mt-1.5 max-w-[65ch] text-sm leading-relaxed"
+              className="mt-1.5 max-w-[72ch] text-sm leading-relaxed"
               style={{ color: "var(--text)" }}
             >
               {summary}
@@ -294,14 +274,11 @@ export function ExtractionResult({ data }: ExtractionResultProps) {
               borderColor: "var(--border)",
             }}
           >
-            <h3
-              className="font-mono text-xs font-medium"
-              style={{ color: "var(--text-muted)" }}
-            >
-              entities ({entities.length})
+            <h3 className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+              Key Entities ({entities.length})
             </h3>
             {entities.length > 0 ? (
-              <ul className="mt-2 flex flex-wrap gap-2" role="list">
+              <ul className="mt-2.5 flex flex-wrap gap-2" role="list">
                 {entities.map((entity, idx) => (
                   <li
                     key={`${entity}-${idx}`}
@@ -318,7 +295,7 @@ export function ExtractionResult({ data }: ExtractionResultProps) {
               </ul>
             ) : (
               <p className="mt-1.5 text-sm" style={{ color: "var(--text-muted)" }}>
-                No named entities extracted.
+                No key entities detected in this document.
               </p>
             )}
           </article>

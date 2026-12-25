@@ -192,7 +192,37 @@ body {
   outline-offset: 2px;
 }
 
-/* Native <progress> styling per modern-web-guidance */
+/* Native <dialog> modal scroll containment & backdrop per Modern Web Guidance */
+.legal-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background-color: var(--surface);
+  color: var(--text);
+  inline-size: min(92vw, 38rem);
+  max-block-size: min(85dvh, 44rem);
+  box-shadow: 0 20px 50px rgb(16 24 40 / 0.18);
+}
+
+.legal-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.legal-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgb(16 24 40 / 0.52);
+  backdrop-filter: blur(3px);
+}
+
+@media (forced-colors: active) {
+  .legal-dialog {
+    border: 2px solid CanvasText;
+  }
+}
+
+/* Native <progress> styling per Modern Web Guidance */
 .extraction-progress {
   appearance: none;
   border: 0 solid;

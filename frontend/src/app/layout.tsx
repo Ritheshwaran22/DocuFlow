@@ -15,9 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DocuFlow AWS | AI Document Extraction",
+  title: "DocuFlow | Smart PDF Document Extractor",
   description:
-    "Upload PDFs for event-driven structured extraction powered by Amazon S3, AWS Lambda, DynamoDB, and Gemini.",
+    "Upload any invoice, receipt, resume, or report PDF to automatically extract key details in seconds.",
 };
 
 export const viewport: Viewport = {
