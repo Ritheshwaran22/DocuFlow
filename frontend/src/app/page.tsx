@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowClockwise, FileText, Plus, WarningCircle } from "@phosphor-icons/react";
+import { ArrowClockwise, FileText, WarningCircle } from "@phosphor-icons/react";
 import { ExtractionResult } from "@/components/ExtractionResult";
 import { JobStatusBadge } from "@/components/JobStatusBadge";
 import { LegalModal, type LegalDocKind } from "@/components/LegalModal";
@@ -9,8 +9,9 @@ import { PdfPreviewPane } from "@/components/PdfPreviewPane";
 import { ProcessingTracker } from "@/components/ProcessingTracker";
 import { RecentDocumentsMenu, RecentExtractions } from "@/components/RecentExtractions";
 import { SamplePreview } from "@/components/SamplePreview";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { UploadDropzone } from "@/components/UploadDropzone";
-import { fetchJobStatus, uploadPdfDocument } from "@/lib/api";
+import { checkServiceHealth, fetchJobStatus, uploadPdfDocument } from "@/lib/api";
 import { createSamplePdfFile, type SamplePdfId } from "@/lib/samplePdfs";
 import type { HistoryItem, JobRecord } from "@/lib/types";
 
@@ -62,6 +63,17 @@ export default function HomePage() {
   const [resetSignal, setResetSignal] = useState(0);
   const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocKind | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [serviceStatus, setServiceStatus] = useState<"checking" | "online" | "offline">("checking");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void checkServiceHealth(controller.signal).then((healthy) => {
+      if (!controller.signal.aborted) {
+        setServiceStatus(healthy ? "online" : "offline");
+      }
+    });
+    return () => controller.abort();
+  }, []);
 
   const pollErrorsRef = useRef(0);
   const uploadStartRef = useRef<number | null>(null);
@@ -329,7 +341,12 @@ export default function HomePage() {
         }}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-6 py-3.5 lg:px-10">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleReset}
+            aria-label="DocuFlow home"
+            className="flex min-w-0 items-center gap-2.5 rounded-lg text-left transition-opacity hover:opacity-85"
+          >
             <div
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
               style={{
@@ -343,7 +360,7 @@ export default function HomePage() {
             <span className="truncate text-[0.95rem] font-semibold tracking-tight">
               DocuFlow
             </span>
-          </div>
+          </button>
 
           <div className="flex items-center gap-2">
             <RecentDocumentsMenu
@@ -352,19 +369,49 @@ export default function HomePage() {
               onSelect={handleSelectHistory}
               onClearAll={() => persistHistory([])}
             />
-            <button
-              type="button"
-              onClick={handleReset}
-              className="inline-flex min-h-[2.25rem] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-transform active:scale-[0.97]"
+            <span
+              title={
+                serviceStatus === "online"
+                  ? "Extraction service is reachable and ready"
+                  : serviceStatus === "offline"
+                    ? "Extraction service could not be reached"
+                    : "Checking extraction service status"
+              }
+              className="hidden min-h-[2.25rem] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium sm:inline-flex"
               style={{
                 backgroundColor: "var(--surface)",
-                borderColor: "var(--border-strong)",
-                color: "var(--text)",
+                borderColor: "var(--border)",
+                color:
+                  serviceStatus === "online"
+                    ? "var(--text-muted)"
+                    : serviceStatus === "offline"
+                      ? "var(--status-failed-fg)"
+                      : "var(--text-soft)",
               }}
             >
-              <Plus size={14} weight="bold" aria-hidden="true" />
-              <span>New Upload</span>
-            </button>
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 rounded-full ${
+                  serviceStatus === "checking" ? "status-dot-pulse" : ""
+                }`}
+                style={{
+                  backgroundColor:
+                    serviceStatus === "online"
+                      ? "var(--accent)"
+                      : serviceStatus === "offline"
+                        ? "var(--status-failed-fg)"
+                        : "var(--text-soft)",
+                }}
+              />
+              <span>
+                {serviceStatus === "online"
+                  ? "Online"
+                  : serviceStatus === "offline"
+                    ? "Offline"
+                    : "Checking…"}
+              </span>
+            </span>
+            <ThemeToggle />
           </div>
         </div>
       </header>

@@ -113,6 +113,37 @@ export async function uploadPdfDocument(file: File): Promise<UploadResponse> {
   }
 }
 
+export async function checkServiceHealth(signal?: AbortSignal): Promise<boolean> {
+  let baseUrl: string;
+  try {
+    baseUrl = getApiBaseUrl();
+  } catch {
+    return false;
+  }
+
+  const controller = new AbortController();
+  const onExternalAbort = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) return false;
+    signal.addEventListener("abort", onExternalAbort, { once: true });
+  }
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), 6000);
+
+  try {
+    const response = await fetch(`${baseUrl}/health`, {
+      method: "GET",
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    return response.ok;
+  } catch {
+    return false;
+  } finally {
+    globalThis.clearTimeout(timeoutId);
+    signal?.removeEventListener("abort", onExternalAbort);
+  }
+}
+
 export async function fetchJobStatus(
   jobId: string,
   externalSignal?: AbortSignal

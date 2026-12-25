@@ -201,6 +201,14 @@
   scrollbar-color: var(--border-strong) transparent;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 html,
 body {
   background-color: var(--bg);
