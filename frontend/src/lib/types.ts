@@ -25,6 +25,7 @@ export interface JobRecord {
   model_used?: string | null;
   created_at?: string | null;
   updated_at?: string | null;
+  duration_ms?: number | null;
 }
 
 export interface HistoryItem {
@@ -33,6 +34,7 @@ export interface HistoryItem {
   document_type: string;
   title_or_vendor: string;
   total_or_key_metric: string | null;
+  duration_ms: number | null;
   completed_at: string;
   record: JobRecord;
 }

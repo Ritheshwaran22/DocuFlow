@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent, type MouseEvent } from "react";
-import { ArrowRight, FilePdf, Trash, UploadSimple, WarningCircle } from "@phosphor-icons/react";
+import {
+  Briefcase,
+  Receipt,
+  Scales,
+  UploadSimple,
+  WarningCircle,
+} from "@phosphor-icons/react";
+import { SAMPLE_PDF_SPECS, type SamplePdfId } from "@/lib/samplePdfs";
 
 const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024;
 
@@ -9,14 +16,9 @@ interface UploadDropzoneProps {
   isUploading: boolean;
   uploadError: string | null;
   resetSignal: number;
-  onUpload: (file: File) => Promise<void>;
-  onFileSelected?: () => void;
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  onFileStage: (file: File) => void;
+  onTrySample: (id: SamplePdfId) => Promise<void>;
+  compact?: boolean;
 }
 
 function isPdfFile(file: File): boolean {
@@ -24,12 +26,19 @@ function isPdfFile(file: File): boolean {
   return lowerName.endsWith(".pdf") || file.type === "application/pdf";
 }
 
+function getSampleIcon(id: SamplePdfId) {
+  if (id === "invoice") return Receipt;
+  if (id === "resume") return Briefcase;
+  return Scales;
+}
+
 export function UploadDropzone({
   isUploading,
   uploadError,
   resetSignal,
-  onUpload,
-  onFileSelected,
+  onFileStage,
+  onTrySample,
+  compact = false,
 }: UploadDropzoneProps) {
   const inputId = useId();
   const hintId = useId();
@@ -37,14 +46,14 @@ export function UploadDropzone({
   const inputRef = useRef<HTMLInputElement>(null);
   const dragDepthRef = useRef(0);
 
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [loadingSampleId, setLoadingSampleId] = useState<SamplePdfId | null>(null);
 
   useEffect(() => {
-    setSelectedFile(null);
     setValidationError(null);
     setIsDragging(false);
+    setLoadingSampleId(null);
     dragDepthRef.current = 0;
     if (inputRef.current) {
       inputRef.current.value = "";
@@ -65,32 +74,28 @@ export function UploadDropzone({
     };
   }, []);
 
-  function validateAndSelect(file: File | undefined) {
+  function validateAndStage(file: File | undefined) {
     if (!file) return;
     if (!isPdfFile(file)) {
-      setSelectedFile(null);
       setValidationError("Please choose a valid PDF file (.pdf).");
       return;
     }
     if (file.size === 0) {
-      setSelectedFile(null);
       setValidationError("The selected PDF file appears to be empty.");
       return;
     }
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      setSelectedFile(null);
       setValidationError("This file exceeds the 25 MB upload limit.");
       return;
     }
     setValidationError(null);
-    setSelectedFile(file);
-    onFileSelected?.();
+    onFileStage(file);
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    validateAndSelect(file);
+    validateAndStage(file);
   }
 
   function handleDropzoneClick(event: MouseEvent<HTMLDivElement>) {
@@ -136,21 +141,18 @@ export function UploadDropzone({
     dragDepthRef.current = 0;
     setIsDragging(false);
     if (isUploading) return;
-    validateAndSelect(event.dataTransfer.files?.[0]);
+    validateAndStage(event.dataTransfer.files?.[0]);
   }
 
-  function handleClear() {
-    setSelectedFile(null);
+  async function handleSampleClick(id: SamplePdfId) {
+    if (isUploading) return;
     setValidationError(null);
-    if (inputRef.current) {
-      inputRef.current.value = "";
+    setLoadingSampleId(id);
+    try {
+      await onTrySample(id);
+    } finally {
+      setLoadingSampleId(null);
     }
-  }
-
-  async function handleSubmit() {
-    if (!selectedFile || isUploading) return;
-    setValidationError(null);
-    await onUpload(selectedFile);
   }
 
   const displayedError = validationError ?? uploadError;
@@ -161,16 +163,16 @@ export function UploadDropzone({
       className="flex h-full flex-col justify-between p-6 sm:p-8"
     >
       <div>
-        <div className="mb-6">
+        <div className="mb-5">
           <h2
             id={`${inputId}-heading`}
             className="text-base font-semibold tracking-tight"
             style={{ color: "var(--text)" }}
           >
-            Source Document
+            {compact ? "Upload Another PDF" : "Upload Document"}
           </h2>
           <p id={hintId} className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
-            Drop a PDF anywhere below or browse from disk. Up to 25 MB.
+            Drop a PDF anywhere below or click to browse. Instant side-by-side preview (up to 25 MB).
           </p>
         </div>
 
@@ -214,7 +216,7 @@ export function UploadDropzone({
 
             <div className="space-y-1.5">
               <p className="text-sm font-medium" style={{ color: "var(--text)" }}>
-                {isDragging ? "Release PDF to stage" : "Drop your PDF here"}
+                {isDragging ? "Release PDF to preview" : "Drop your PDF here"}
               </p>
               <p className="text-xs" style={{ color: "var(--text-soft)" }}>
                 Invoices · Receipts · Resumes · Contracts · Reports
@@ -235,55 +237,35 @@ export function UploadDropzone({
           </div>
         </div>
 
-        {selectedFile && (
-          <div
-            className="animate-fade-up mt-4 flex items-center justify-between gap-3 rounded-xl border px-4 py-3"
-            style={{
-              backgroundColor: "var(--surface-subtle)",
-              borderColor: "var(--border)",
-            }}
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <div
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border"
-                style={{
-                  backgroundColor: "var(--accent-soft)",
-                  borderColor: "var(--accent-border)",
-                  color: "var(--accent)",
-                }}
-              >
-                <FilePdf size={20} weight="fill" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <p
-                  className="truncate text-sm font-medium"
-                  style={{ color: "var(--text)" }}
-                  title={selectedFile.name}
+        {/* One-Click Live Sample PDFs */}
+        <div className="mt-5">
+          <p className="mb-2.5 text-xs font-medium" style={{ color: "var(--text-soft)" }}>
+            Try with a sample PDF
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {SAMPLE_PDF_SPECS.map((sample) => {
+              const Icon = getSampleIcon(sample.id);
+              const isBusy = loadingSampleId === sample.id;
+              return (
+                <button
+                  key={sample.id}
+                  type="button"
+                  onClick={() => void handleSampleClick(sample.id)}
+                  disabled={isUploading}
+                  className="inline-flex min-h-[2rem] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all duration-150 hover:-translate-y-[1px] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
+                  style={{
+                    backgroundColor: isBusy ? "var(--accent-soft)" : "var(--surface-subtle)",
+                    borderColor: isBusy ? "var(--accent-border)" : "var(--border)",
+                    color: isBusy ? "var(--accent)" : "var(--text-muted)",
+                  }}
                 >
-                  {selectedFile.name}
-                </p>
-                <p className="font-mono text-xs tabular-nums" style={{ color: "var(--text-soft)" }}>
-                  {formatFileSize(selectedFile.size)} · Ready
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleClear}
-              disabled={isUploading}
-              aria-label={`Remove ${selectedFile.name}`}
-              className="inline-flex min-h-[2.125rem] min-w-[2.125rem] shrink-0 items-center justify-center rounded-lg border transition-transform active:scale-[0.97] disabled:opacity-50"
-              style={{
-                backgroundColor: "var(--surface)",
-                borderColor: "var(--border)",
-                color: "var(--text-muted)",
-              }}
-            >
-              <Trash size={15} aria-hidden="true" />
-            </button>
+                  <Icon size={13} weight="fill" aria-hidden="true" />
+                  <span>{isBusy ? "Uploading…" : sample.label}</span>
+                </button>
+              );
+            })}
           </div>
-        )}
+        </div>
 
         {displayedError && (
           <div
@@ -302,42 +284,30 @@ export function UploadDropzone({
         )}
       </div>
 
-      <div className="mt-6 space-y-4">
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={!selectedFile || isUploading}
-          className="btn-primary inline-flex min-h-[2.875rem] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <span>{isUploading ? "Uploading document…" : "Extract Document"}</span>
-          {!isUploading && <ArrowRight size={16} weight="bold" aria-hidden="true" />}
-        </button>
-
-        <ol
-          className="grid grid-cols-3 gap-2 border-t pt-4 text-xs"
-          style={{ borderColor: "var(--border)", color: "var(--text-soft)" }}
-          aria-label="Extraction steps"
-        >
-          <li className="flex flex-col gap-0.5">
-            <span className="font-mono font-semibold" style={{ color: "var(--text)" }}>
-              01
-            </span>
-            <span>Upload PDF</span>
-          </li>
-          <li className="flex flex-col gap-0.5">
-            <span className="font-mono font-semibold" style={{ color: "var(--text)" }}>
-              02
-            </span>
-            <span>AI Extraction</span>
-          </li>
-          <li className="flex flex-col gap-0.5">
-            <span className="font-mono font-semibold" style={{ color: "var(--text)" }}>
-              03
-            </span>
-            <span>Copy &amp; Export</span>
-          </li>
-        </ol>
-      </div>
+      <ol
+        className="mt-8 grid grid-cols-3 gap-2 border-t pt-4 text-xs"
+        style={{ borderColor: "var(--border)", color: "var(--text-soft)" }}
+        aria-label="Extraction steps"
+      >
+        <li className="flex flex-col gap-0.5">
+          <span className="font-mono font-semibold" style={{ color: "var(--text)" }}>
+            01
+          </span>
+          <span>Upload PDF</span>
+        </li>
+        <li className="flex flex-col gap-0.5">
+          <span className="font-mono font-semibold" style={{ color: "var(--text)" }}>
+            02
+          </span>
+          <span>AI Extraction</span>
+        </li>
+        <li className="flex flex-col gap-0.5">
+          <span className="font-mono font-semibold" style={{ color: "var(--text)" }}>
+            03
+          </span>
+          <span>Copy &amp; Export</span>
+        </li>
+      </ol>
     </section>
   );
 }

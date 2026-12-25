@@ -5,11 +5,13 @@ import { ArrowClockwise, FileText, Plus, WarningCircle } from "@phosphor-icons/r
 import { ExtractionResult } from "@/components/ExtractionResult";
 import { JobStatusBadge } from "@/components/JobStatusBadge";
 import { LegalModal, type LegalDocKind } from "@/components/LegalModal";
+import { PdfPreviewPane } from "@/components/PdfPreviewPane";
 import { ProcessingTracker } from "@/components/ProcessingTracker";
-import { RecentExtractions } from "@/components/RecentExtractions";
+import { RecentDocumentsMenu, RecentExtractions } from "@/components/RecentExtractions";
 import { SamplePreview } from "@/components/SamplePreview";
 import { UploadDropzone } from "@/components/UploadDropzone";
 import { fetchJobStatus, uploadPdfDocument } from "@/lib/api";
+import { createSamplePdfFile, type SamplePdfId } from "@/lib/samplePdfs";
 import type { HistoryItem, JobRecord } from "@/lib/types";
 
 const POLL_INTERVAL_MS = 2000;
@@ -17,18 +19,21 @@ const MAX_CONSECUTIVE_POLL_ERRORS = 3;
 const HISTORY_STORAGE_KEY = "docuflow.recent_extractions.v1";
 const MAX_HISTORY_ITEMS = 9;
 
-function buildHistoryItem(record: JobRecord): HistoryItem | null {
+function buildHistoryItem(record: JobRecord, durationMs: number | null): HistoryItem | null {
   if (record.status !== "COMPLETED" || !record.extracted_data) return null;
   const data = record.extracted_data as Record<string, unknown>;
-  const docType = typeof data.document_type === "string" && data.document_type.trim()
-    ? data.document_type.trim()
-    : "Document";
-  const title = typeof data.title_or_vendor === "string" && data.title_or_vendor.trim()
-    ? data.title_or_vendor.trim()
-    : record.filename ?? "Untitled";
-  const metric = typeof data.total_or_key_metric === "string" && data.total_or_key_metric.trim()
-    ? data.total_or_key_metric.trim()
-    : null;
+  const docType =
+    typeof data.document_type === "string" && data.document_type.trim()
+      ? data.document_type.trim()
+      : "Document";
+  const title =
+    typeof data.title_or_vendor === "string" && data.title_or_vendor.trim()
+      ? data.title_or_vendor.trim()
+      : record.filename ?? "Untitled";
+  const metric =
+    typeof data.total_or_key_metric === "string" && data.total_or_key_metric.trim()
+      ? data.total_or_key_metric.trim()
+      : null;
 
   return {
     job_id: record.job_id,
@@ -36,12 +41,18 @@ function buildHistoryItem(record: JobRecord): HistoryItem | null {
     document_type: docType,
     title_or_vendor: title,
     total_or_key_metric: metric,
+    duration_ms: durationMs,
     completed_at: record.updated_at ?? new Date().toISOString(),
-    record,
+    record: { ...record, duration_ms: durationMs },
   };
 }
 
 export default function HomePage() {
+  const [stagedFile, setStagedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewFilename, setPreviewFilename] = useState<string | null>(null);
+  const [previewSizeBytes, setPreviewSizeBytes] = useState<number | null>(null);
+
   const [isUploading, setIsUploading] = useState(false);
   const [activeJob, setActiveJob] = useState<JobRecord | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -53,7 +64,45 @@ export default function HomePage() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
 
   const pollErrorsRef = useRef(0);
+  const uploadStartRef = useRef<number | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
+
+  // Keep a ref synced for safe cleanup without recreating object URLs.
+  useEffect(() => {
+    previewUrlRef.current = previewUrl;
+  }, [previewUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+      }
+    };
+  }, []);
+
+  const clearPreview = useCallback(() => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    setPreviewUrl(null);
+    setPreviewFilename(null);
+    setPreviewSizeBytes(null);
+    setStagedFile(null);
+  }, []);
+
+  const attachPreviewFile = useCallback((file: File) => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+    }
+    const nextUrl = URL.createObjectURL(file);
+    previewUrlRef.current = nextUrl;
+    setPreviewUrl(nextUrl);
+    setPreviewFilename(file.name);
+    setPreviewSizeBytes(file.size);
+    setStagedFile(file);
+  }, []);
 
   useEffect(() => {
     try {
@@ -77,25 +126,22 @@ export default function HomePage() {
     }
   }, []);
 
-  const saveCompletedToHistory = useCallback(
-    (record: JobRecord) => {
-      const item = buildHistoryItem(record);
-      if (!item) return;
-      setHistory((prev) => {
-        const deduped = [item, ...prev.filter((entry) => entry.job_id !== item.job_id)].slice(
-          0,
-          MAX_HISTORY_ITEMS
-        );
-        try {
-          window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(deduped));
-        } catch {
-          // Ignore storage quota errors.
-        }
-        return deduped;
-      });
-    },
-    []
-  );
+  const saveCompletedToHistory = useCallback((record: JobRecord, durationMs: number | null) => {
+    const item = buildHistoryItem(record, durationMs);
+    if (!item) return;
+    setHistory((prev) => {
+      const deduped = [item, ...prev.filter((entry) => entry.job_id !== item.job_id)].slice(
+        0,
+        MAX_HISTORY_ITEMS
+      );
+      try {
+        window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(deduped));
+      } catch {
+        // Ignore storage quota errors.
+      }
+      return deduped;
+    });
+  }, []);
 
   const stopPolling = useCallback(() => {
     abortControllerRef.current?.abort();
@@ -113,6 +159,18 @@ export default function HomePage() {
         pollErrorsRef.current = 0;
         setPollPaused(false);
         setPollError(null);
+
+        let computedDuration: number | null = null;
+        if (record.status === "COMPLETED" && uploadStartRef.current !== null) {
+          computedDuration = Date.now() - uploadStartRef.current;
+          uploadStartRef.current = null;
+        } else if (record.status === "FAILED") {
+          uploadStartRef.current = null;
+        }
+
+        const enrichedRecord: JobRecord =
+          computedDuration !== null ? { ...record, duration_ms: computedDuration } : record;
+
         setActiveJob((prev) => {
           if (prev?.status !== record.status) {
             if (record.status === "COMPLETED") {
@@ -121,10 +179,11 @@ export default function HomePage() {
               setLiveAnnouncement("Extraction could not be completed for this document.");
             }
           }
-          return record;
+          return enrichedRecord;
         });
+
         if (record.status === "COMPLETED") {
-          saveCompletedToHistory(record);
+          saveCompletedToHistory(enrichedRecord, computedDuration ?? record.duration_ms ?? null);
         }
       } catch (err) {
         if ((err as Error).name === "AbortError") {
@@ -163,14 +222,15 @@ export default function HomePage() {
 
   useEffect(() => () => stopPolling(), [stopPolling]);
 
-  async function handleUpload(file: File) {
+  async function runUpload(file: File) {
     stopPolling();
     pollErrorsRef.current = 0;
+    uploadStartRef.current = Date.now();
     setPollPaused(false);
     setUploadError(null);
     setPollError(null);
     setIsUploading(true);
-    setLiveAnnouncement("Uploading your PDF.");
+    setLiveAnnouncement(`Uploading ${file.name}.`);
 
     try {
       const queued = await uploadPdfDocument(file);
@@ -180,9 +240,11 @@ export default function HomePage() {
         filename: file.name,
         created_at: new Date().toISOString(),
       };
+      setStagedFile(null);
       setActiveJob(initialRecord);
       setLiveAnnouncement("Upload complete. Extracting key details from your document.");
     } catch (err) {
+      uploadStartRef.current = null;
       const message =
         err instanceof Error
           ? err.message
@@ -194,9 +256,31 @@ export default function HomePage() {
     }
   }
 
+  function handleFileStage(file: File) {
+    stopPolling();
+    setUploadError(null);
+    setPollError(null);
+    setActiveJob(null);
+    attachPreviewFile(file);
+    setLiveAnnouncement(`Selected ${file.name}. Click Extract Document to begin.`);
+  }
+
+  async function handleTrySample(id: SamplePdfId) {
+    const sampleFile = createSamplePdfFile(id);
+    attachPreviewFile(sampleFile);
+    await runUpload(sampleFile);
+  }
+
+  async function handleExtractStaged() {
+    if (!stagedFile) return;
+    await runUpload(stagedFile);
+  }
+
   function handleReset() {
     stopPolling();
+    clearPreview();
     pollErrorsRef.current = 0;
+    uploadStartRef.current = null;
     setIsUploading(false);
     setActiveJob(null);
     setUploadError(null);
@@ -216,12 +300,20 @@ export default function HomePage() {
 
   function handleSelectHistory(item: HistoryItem) {
     stopPolling();
+    clearPreview();
+    uploadStartRef.current = null;
     setPollError(null);
     setUploadError(null);
     setPollPaused(false);
-    setActiveJob(item.record);
+    setActiveJob({
+      ...item.record,
+      duration_ms: item.duration_ms ?? item.record.duration_ms ?? null,
+    });
     setLiveAnnouncement(`Loaded extraction for ${item.title_or_vendor}.`);
   }
+
+  const hasPreview = Boolean(previewUrl && previewFilename);
+  const canExtractStaged = Boolean(stagedFile && (!activeJob || activeJob.status === "FAILED"));
 
   return (
     <div className="app-canvas min-h-[100dvh] flex flex-col">
@@ -236,7 +328,7 @@ export default function HomePage() {
           borderColor: "var(--border)",
         }}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-3.5 lg:px-10">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-6 py-3.5 lg:px-10">
           <div className="flex min-w-0 items-center gap-2.5">
             <div
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
@@ -253,33 +345,40 @@ export default function HomePage() {
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={handleReset}
-            className="inline-flex min-h-[2.25rem] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-transform active:scale-[0.97]"
-            style={{
-              backgroundColor: "var(--surface)",
-              borderColor: "var(--border-strong)",
-              color: "var(--text)",
-            }}
-          >
-            <Plus size={14} weight="bold" aria-hidden="true" />
-            <span>New Upload</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <RecentDocumentsMenu
+              items={history}
+              activeJobId={activeJob?.job_id}
+              onSelect={handleSelectHistory}
+              onClearAll={() => persistHistory([])}
+            />
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex min-h-[2.25rem] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-transform active:scale-[0.97]"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--border-strong)",
+                color: "var(--text)",
+              }}
+            >
+              <Plus size={14} weight="bold" aria-hidden="true" />
+              <span>New Upload</span>
+            </button>
+          </div>
         </div>
       </header>
 
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-7xl flex-1 px-6 pt-10 pb-14 lg:px-10 lg:pt-12"
+        className="mx-auto w-full max-w-7xl flex-1 px-6 pt-9 pb-14 lg:px-10 lg:pt-11"
       >
         <div role="status" aria-live="polite" className="visually-hidden">
           {liveAnnouncement}
         </div>
 
-        {/* Clean editorial hero */}
-        <div className="mb-8 max-w-2xl">
+        <div className="mb-7 max-w-2xl">
           <h1 className="text-3xl font-semibold leading-[1.12] tracking-tight sm:text-5xl">
             Turn any PDF into{" "}
             <span className="italic font-normal" style={{ color: "var(--accent)" }}>
@@ -288,33 +387,51 @@ export default function HomePage() {
             data.
           </h1>
           <p
-            className="mt-3 max-w-[54ch] text-base leading-relaxed"
+            className="mt-3 max-w-[56ch] text-base leading-relaxed"
             style={{ color: "var(--text-muted)" }}
           >
-            Drop an invoice, receipt, resume, or contract to pull out key dates, totals,
-            summaries, and entities in seconds.
+            Upload an invoice, resume, or contract—or test a live sample PDF in one click—to
+            inspect pages side by side with extracted insights.
           </p>
         </div>
 
-        {/* Unified split-pane workbench */}
+        {/* Unified split-screen workbench */}
         <div className="workbench-frame overflow-hidden rounded-2xl">
           <div className="grid grid-cols-1 lg:grid-cols-12">
             <div
-              className="border-b lg:col-span-5 lg:border-r lg:border-b-0"
+              className={`border-b lg:border-r lg:border-b-0 ${
+                hasPreview ? "lg:col-span-6" : "lg:col-span-5"
+              }`}
               style={{ borderColor: "var(--border)" }}
             >
-              <UploadDropzone
-                isUploading={isUploading}
-                uploadError={uploadError}
-                resetSignal={resetSignal}
-                onUpload={handleUpload}
-                onFileSelected={() => setUploadError(null)}
-              />
+              {hasPreview ? (
+                <PdfPreviewPane
+                  previewUrl={previewUrl!}
+                  filename={previewFilename!}
+                  fileSizeBytes={previewSizeBytes}
+                  canExtract={canExtractStaged}
+                  isUploading={isUploading}
+                  uploadError={uploadError}
+                  onExtract={handleExtractStaged}
+                  onReplace={handleReset}
+                />
+              ) : (
+                <UploadDropzone
+                  isUploading={isUploading}
+                  uploadError={uploadError}
+                  resetSignal={resetSignal}
+                  onFileStage={handleFileStage}
+                  onTrySample={handleTrySample}
+                  compact={Boolean(activeJob)}
+                />
+              )}
             </div>
 
             <section
               aria-labelledby="result-heading"
-              className="flex flex-col p-6 sm:p-8 lg:col-span-7"
+              className={`flex flex-col p-6 sm:p-8 ${
+                hasPreview ? "lg:col-span-6" : "lg:col-span-7"
+              }`}
             >
               <div
                 className="flex flex-wrap items-center justify-between gap-3 border-b pb-4"
@@ -326,7 +443,11 @@ export default function HomePage() {
                     className="text-base font-semibold tracking-tight"
                     style={{ color: "var(--text)" }}
                   >
-                    {activeJob ? "Extracted Brief" : "What DocuFlow Extracts"}
+                    {activeJob
+                      ? "Extraction Dashboard"
+                      : stagedFile
+                        ? "Ready to Extract"
+                        : "What DocuFlow Extracts"}
                   </h2>
                   {activeJob ? (
                     <p
@@ -336,9 +457,13 @@ export default function HomePage() {
                       {activeJob.filename ? `${activeJob.filename} · ` : ""}
                       Ref <span className="font-mono">{activeJob.job_id.slice(0, 8)}</span>
                     </p>
+                  ) : stagedFile ? (
+                    <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
+                      Preview your PDF on the left, then click Extract Document.
+                    </p>
                   ) : (
                     <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
-                      Explore sample outputs below or upload a PDF on the left to begin.
+                      Explore sample outputs or launch a live sample PDF from the left panel.
                     </p>
                   )}
                 </div>
@@ -384,11 +509,9 @@ export default function HomePage() {
               )}
 
               <div className="mt-6 flex-1">
-                {!activeJob ? (
-                  <SamplePreview />
-                ) : activeJob.status === "PROCESSING" ? (
-                  <ProcessingTracker filename={activeJob.filename} />
-                ) : activeJob.status === "FAILED" ? (
+                {activeJob?.status === "PROCESSING" || isUploading ? (
+                  <ProcessingTracker filename={activeJob?.filename ?? previewFilename} />
+                ) : activeJob?.status === "FAILED" ? (
                   <div
                     className="rounded-xl border p-5"
                     style={{
@@ -403,15 +526,14 @@ export default function HomePage() {
                         "Please make sure the PDF contains readable text (not a blank or locked file) and try again."}
                     </p>
                   </div>
-                ) : activeJob.extracted_data ? (
+                ) : activeJob?.extracted_data ? (
                   <ExtractionResult
                     data={activeJob.extracted_data}
                     filename={activeJob.filename}
+                    durationMs={activeJob.duration_ms}
                   />
                 ) : (
-                  <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-                    Processing finished, but no details could be extracted from this PDF.
-                  </p>
+                  <SamplePreview />
                 )}
               </div>
             </section>

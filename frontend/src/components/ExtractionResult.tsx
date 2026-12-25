@@ -5,6 +5,7 @@ import {
   Briefcase,
   CalendarBlank,
   Check,
+  Clock,
   Code,
   Copy,
   DownloadSimple,
@@ -23,6 +24,7 @@ import type { ExtractedDocument } from "@/lib/types";
 interface ExtractionResultProps {
   data: ExtractedDocument | Record<string, unknown>;
   filename?: string | null;
+  durationMs?: number | null;
   isSample?: boolean;
 }
 
@@ -57,6 +59,11 @@ function getDocumentIcon(docType: string) {
     return Scales;
   }
   return FileText;
+}
+
+function formatDuration(ms: number): string {
+  if (ms < 1000) return `${Math.max(1, Math.round(ms))}ms`;
+  return `${(ms / 1000).toFixed(1)}s`;
 }
 
 function renderHighlightedJson(value: unknown, indent = 0): ReactNode {
@@ -117,6 +124,7 @@ function renderHighlightedJson(value: unknown, indent = 0): ReactNode {
 export function ExtractionResult({
   data,
   filename,
+  durationMs,
   isSample = false,
 }: ExtractionResultProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("dossier");
@@ -211,7 +219,7 @@ export function ExtractionResult({
             }}
           >
             <SquaresFour size={14} weight={viewMode === "dossier" ? "fill" : "regular"} aria-hidden="true" />
-            Brief
+            Summary
           </button>
           <button
             type="button"
@@ -224,7 +232,7 @@ export function ExtractionResult({
             }}
           >
             <Code size={14} weight="bold" aria-hidden="true" />
-            JSON
+            Raw JSON
           </button>
         </div>
 
@@ -267,7 +275,7 @@ export function ExtractionResult({
             ) : (
               <Copy size={13} aria-hidden="true" />
             )}
-            <span>Copy</span>
+            <span>Copy JSON</span>
           </button>
 
           {!isSample && (
@@ -283,7 +291,7 @@ export function ExtractionResult({
                 }}
               >
                 <DownloadSimple size={13} weight="bold" aria-hidden="true" />
-                <span>JSON</span>
+                <span>Download JSON</span>
               </button>
               <button
                 type="button"
@@ -305,73 +313,99 @@ export function ExtractionResult({
 
       {viewMode === "dossier" ? (
         <div className="space-y-6">
-          {/* Document Dossier Header */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0 space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
-                  style={{
-                    backgroundColor: "var(--accent-soft)",
-                    borderColor: "var(--accent-border)",
-                    color: "var(--accent)",
-                  }}
-                >
-                  <TypeIcon size={13} weight="fill" aria-hidden="true" />
-                  <span>{documentType}</span>
-                </span>
-                {date && (
+          {/* Hero Summary Banner */}
+          <div
+            className="rounded-xl border p-5"
+            style={{
+              backgroundColor: "var(--surface-subtle)",
+              borderColor: "var(--border)",
+              backgroundImage:
+                "linear-gradient(135deg, var(--accent-soft) 0%, transparent 58%)",
+            }}
+          >
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0 space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums"
-                    style={{ color: "var(--text-muted)" }}
+                    className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold"
+                    style={{
+                      backgroundColor: "var(--accent-soft)",
+                      borderColor: "var(--accent-border)",
+                      color: "var(--accent)",
+                    }}
                   >
-                    <CalendarBlank size={13} aria-hidden="true" />
-                    <span>{date}</span>
+                    <TypeIcon size={13} weight="fill" aria-hidden="true" />
+                    <span>{documentType}</span>
                   </span>
-                )}
-              </div>
 
-              <h3
-                className="text-2xl font-semibold tracking-tight"
-                style={{ color: "var(--text)" }}
-              >
-                {titleOrVendor}
-              </h3>
-            </div>
+                  {date && (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] tabular-nums"
+                      style={{
+                        backgroundColor: "var(--surface)",
+                        borderColor: "var(--border)",
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      <CalendarBlank size={12} aria-hidden="true" />
+                      <span>{date}</span>
+                    </span>
+                  )}
 
-            {totalOrMetric && (
-              <div
-                className="shrink-0 rounded-xl border px-4 py-3 sm:text-right"
-                style={{
-                  backgroundColor: "var(--surface-subtle)",
-                  borderColor: "var(--border)",
-                }}
-              >
-                <p
-                  className="flex items-center gap-1 text-[11px] font-medium sm:justify-end"
-                  style={{ color: "var(--text-soft)" }}
-                >
-                  <Sparkle size={12} weight="fill" style={{ color: "var(--accent)" }} aria-hidden="true" />
-                  <span>Key Highlight</span>
-                </p>
-                <p
-                  className="mt-1 font-mono text-lg font-semibold tracking-tight tabular-nums"
+                  {typeof durationMs === "number" && durationMs > 0 && (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] tabular-nums"
+                      style={{
+                        backgroundColor: "var(--surface)",
+                        borderColor: "var(--border)",
+                        color: "var(--text-soft)",
+                      }}
+                    >
+                      <Clock size={12} aria-hidden="true" />
+                      <span>{formatDuration(durationMs)}</span>
+                    </span>
+                  )}
+                </div>
+
+                <h3
+                  className="text-2xl font-semibold tracking-tight"
                   style={{ color: "var(--text)" }}
                 >
-                  {totalOrMetric}
-                </p>
+                  {titleOrVendor}
+                </h3>
               </div>
-            )}
+
+              {totalOrMetric && (
+                <div
+                  className="shrink-0 rounded-xl border px-4 py-3 sm:text-right"
+                  style={{
+                    backgroundColor: "var(--surface)",
+                    borderColor: "var(--accent-border)",
+                  }}
+                >
+                  <p
+                    className="flex items-center gap-1 text-[11px] font-medium sm:justify-end"
+                    style={{ color: "var(--accent)" }}
+                  >
+                    <Sparkle size={12} weight="fill" aria-hidden="true" />
+                    <span>Total / Key Metric</span>
+                  </p>
+                  <p
+                    className="mt-1 font-mono text-xl font-semibold tracking-tight tabular-nums"
+                    style={{ color: "var(--text)" }}
+                  >
+                    {totalOrMetric}
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Executive Summary */}
-          <div
-            className="border-l-2 pl-4"
-            style={{ borderColor: "var(--accent)" }}
-          >
+          <div className="border-l-2 pl-4" style={{ borderColor: "var(--accent)" }}>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <h4 className="text-xs font-semibold" style={{ color: "var(--text-soft)" }}>
-                Summary
+                Executive Summary
               </h4>
               <button
                 type="button"
@@ -384,7 +418,7 @@ export function ExtractionResult({
                 ) : (
                   <Copy size={12} aria-hidden="true" />
                 )}
-                <span>{summaryCopied ? "Copied" : "Copy"}</span>
+                <span>{summaryCopied ? "Copied" : "Copy summary"}</span>
               </button>
             </div>
             <p
@@ -396,10 +430,7 @@ export function ExtractionResult({
           </div>
 
           {/* Key Entities */}
-          <div
-            className="border-t pt-5"
-            style={{ borderColor: "var(--border)" }}
-          >
+          <div className="border-t pt-5" style={{ borderColor: "var(--border)" }}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h4
                 className="inline-flex items-center gap-1.5 text-xs font-semibold"
@@ -418,7 +449,7 @@ export function ExtractionResult({
                 </span>
               </h4>
 
-              {entities.length > 6 && (
+              {entities.length > 4 && (
                 <div className="relative">
                   <MagnifyingGlass
                     size={13}
