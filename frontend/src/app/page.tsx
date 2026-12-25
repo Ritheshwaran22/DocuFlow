@@ -11,7 +11,7 @@ import { RecentDocumentsMenu, RecentExtractions } from "@/components/RecentExtra
 import { SamplePreview } from "@/components/SamplePreview";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UploadDropzone } from "@/components/UploadDropzone";
-import { checkServiceHealth, fetchJobStatus, uploadPdfDocument } from "@/lib/api";
+import { fetchJobStatus, uploadPdfDocument } from "@/lib/api";
 import { createSamplePdfFile, type SamplePdfId } from "@/lib/samplePdfs";
 import type { HistoryItem, JobRecord } from "@/lib/types";
 
@@ -63,17 +63,6 @@ export default function HomePage() {
   const [resetSignal, setResetSignal] = useState(0);
   const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocKind | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
-  const [serviceStatus, setServiceStatus] = useState<"checking" | "online" | "offline">("checking");
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void checkServiceHealth(controller.signal).then((healthy) => {
-      if (!controller.signal.aborted) {
-        setServiceStatus(healthy ? "online" : "offline");
-      }
-    });
-    return () => controller.abort();
-  }, []);
 
   const pollErrorsRef = useRef(0);
   const uploadStartRef = useRef<number | null>(null);
@@ -369,48 +358,6 @@ export default function HomePage() {
               onSelect={handleSelectHistory}
               onClearAll={() => persistHistory([])}
             />
-            <span
-              title={
-                serviceStatus === "online"
-                  ? "Extraction service is reachable and ready"
-                  : serviceStatus === "offline"
-                    ? "Extraction service could not be reached"
-                    : "Checking extraction service status"
-              }
-              className="hidden min-h-[2.25rem] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium sm:inline-flex"
-              style={{
-                backgroundColor: "var(--surface)",
-                borderColor: "var(--border)",
-                color:
-                  serviceStatus === "online"
-                    ? "var(--text-muted)"
-                    : serviceStatus === "offline"
-                      ? "var(--status-failed-fg)"
-                      : "var(--text-soft)",
-              }}
-            >
-              <span
-                aria-hidden="true"
-                className={`h-2 w-2 rounded-full ${
-                  serviceStatus === "checking" ? "status-dot-pulse" : ""
-                }`}
-                style={{
-                  backgroundColor:
-                    serviceStatus === "online"
-                      ? "var(--accent)"
-                      : serviceStatus === "offline"
-                        ? "var(--status-failed-fg)"
-                        : "var(--text-soft)",
-                }}
-              />
-              <span>
-                {serviceStatus === "online"
-                  ? "Online"
-                  : serviceStatus === "offline"
-                    ? "Offline"
-                    : "Checking…"}
-              </span>
-            </span>
             <ThemeToggle />
           </div>
         </div>
@@ -425,7 +372,7 @@ export default function HomePage() {
           {liveAnnouncement}
         </div>
 
-        <div className="mb-7 max-w-2xl">
+        <div className="mb-7 max-w-4xl">
           <h1 className="text-3xl font-semibold leading-[1.12] tracking-tight sm:text-5xl">
             Turn any PDF into{" "}
             <span className="italic font-normal" style={{ color: "var(--accent)" }}>

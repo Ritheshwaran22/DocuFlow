@@ -52,8 +52,6 @@ export function RecentDocumentsMenu({
     };
   }, [open]);
 
-  if (items.length === 0) return null;
-
   return (
     <div ref={containerRef} className="relative">
       <button
@@ -69,16 +67,18 @@ export function RecentDocumentsMenu({
         }}
       >
         <ClockCounterClockwise size={14} aria-hidden="true" />
-        <span>Recent Documents</span>
-        <span
-          className="rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums"
-          style={{
-            backgroundColor: "var(--surface-inset)",
-            color: "var(--text-muted)",
-          }}
-        >
-          {items.length}
-        </span>
+        <span>Recent</span>
+        {items.length > 0 && (
+          <span
+            className="rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums"
+            style={{
+              backgroundColor: "var(--surface-inset)",
+              color: "var(--text-muted)",
+            }}
+          >
+            {items.length}
+          </span>
+        )}
         <CaretDown size={12} aria-hidden="true" />
       </button>
 
@@ -97,64 +97,72 @@ export function RecentDocumentsMenu({
             style={{ borderColor: "var(--border)" }}
           >
             <span className="text-xs font-semibold" style={{ color: "var(--text)" }}>
-              Session History
+              Recent Documents
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                onClearAll();
-                setOpen(false);
-              }}
-              className="text-[11px] font-medium hover:underline"
-              style={{ color: "var(--text-soft)" }}
-            >
-              Clear all
-            </button>
+            {items.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClearAll();
+                  setOpen(false);
+                }}
+                className="text-[11px] font-medium hover:underline"
+                style={{ color: "var(--text-soft)" }}
+              >
+                Clear all
+              </button>
+            )}
           </div>
-          <ul className="max-h-72 overflow-y-auto py-1">
-            {items.map((item) => {
-              const isActive = item.job_id === activeJobId;
-              return (
-                <li key={item.job_id}>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      onSelect(item);
-                      setOpen(false);
-                    }}
-                    className="flex w-full items-start justify-between gap-2 px-3.5 py-2.5 text-left transition-colors"
-                    style={{
-                      backgroundColor: isActive ? "var(--accent-soft)" : "transparent",
-                    }}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className="truncate text-xs font-semibold"
-                        style={{ color: "var(--text)" }}
-                      >
-                        {item.title_or_vendor}
-                      </p>
-                      <p
-                        className="mt-0.5 truncate text-[11px]"
-                        style={{ color: "var(--text-soft)" }}
-                      >
-                        {item.document_type} · {item.filename}
-                      </p>
-                    </div>
-                    <span
-                      className="shrink-0 font-mono text-[10px] tabular-nums"
-                      style={{ color: isActive ? "var(--accent)" : "var(--text-soft)" }}
+          {items.length === 0 ? (
+            <p className="px-4 py-6 text-center text-xs leading-relaxed" style={{ color: "var(--text-soft)" }}>
+              No documents processed yet. Upload a PDF or try a sample to build your session history.
+            </p>
+          ) : (
+            <ul className="max-h-72 overflow-y-auto py-1">
+              {items.map((item) => {
+                const isActive = item.job_id === activeJobId;
+                return (
+                  <li key={item.job_id}>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        onSelect(item);
+                        setOpen(false);
+                      }}
+                      className="flex w-full items-start justify-between gap-2 px-3.5 py-2.5 text-left transition-colors"
+                      style={{
+                        backgroundColor: isActive ? "var(--accent-soft)" : "transparent",
+                      }}
                     >
-                      {typeof item.duration_ms === "number"
-                        ? `${(item.duration_ms / 1000).toFixed(1)}s`
-                        : formatRelativeTime(item.completed_at)}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className="truncate text-xs font-semibold"
+                          style={{ color: "var(--text)" }}
+                        >
+                          {item.title_or_vendor}
+                        </p>
+                        <p
+                          className="mt-0.5 truncate text-[11px]"
+                          style={{ color: "var(--text-soft)" }}
+                        >
+                          {item.document_type} · {item.filename}
+                        </p>
+                      </div>
+                      <span
+                        className="shrink-0 font-mono text-[10px] tabular-nums"
+                        style={{ color: isActive ? "var(--accent)" : "var(--text-soft)" }}
+                      >
+                        {typeof item.duration_ms === "number"
+                          ? `${(item.duration_ms / 1000).toFixed(1)}s`
+                          : formatRelativeTime(item.completed_at)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       )}
     </div>
