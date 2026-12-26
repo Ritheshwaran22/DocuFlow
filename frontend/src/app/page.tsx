@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowClockwise, FileText, WarningCircle } from "@phosphor-icons/react";
+import { ArrowClockwise, ShieldCheck, WarningCircle } from "@phosphor-icons/react";
 import { ExtractionResult } from "@/components/ExtractionResult";
 import { JobStatusBadge } from "@/components/JobStatusBadge";
 import { LegalModal, type LegalDocKind } from "@/components/LegalModal";
@@ -13,12 +13,17 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { UploadDropzone } from "@/components/UploadDropzone";
 import { fetchJobStatus, uploadPdfDocument } from "@/lib/api";
 import { createSamplePdfFile, type SamplePdfId } from "@/lib/samplePdfs";
-import type { HistoryItem, JobRecord } from "@/lib/types";
+import type { HistoryItem, JobRecord, RiskLevel } from "@/lib/types";
 
 const POLL_INTERVAL_MS = 2000;
 const MAX_CONSECUTIVE_POLL_ERRORS = 3;
-const HISTORY_STORAGE_KEY = "docuflow.recent_extractions.v1";
+const HISTORY_STORAGE_KEY = "docuflow.recent_audits.v2";
 const MAX_HISTORY_ITEMS = 9;
+
+function asRiskLevel(value: unknown): RiskLevel {
+  if (value === "HIGH" || value === "MEDIUM" || value === "LOW") return value;
+  return "LOW";
+}
 
 function buildHistoryItem(record: JobRecord, durationMs: number | null): HistoryItem | null {
   if (record.status !== "COMPLETED" || !record.extracted_data) return null;
@@ -26,22 +31,29 @@ function buildHistoryItem(record: JobRecord, durationMs: number | null): History
   const docType =
     typeof data.document_type === "string" && data.document_type.trim()
       ? data.document_type.trim()
-      : "Document";
-  const title =
-    typeof data.title_or_vendor === "string" && data.title_or_vendor.trim()
-      ? data.title_or_vendor.trim()
-      : record.filename ?? "Untitled";
-  const metric =
-    typeof data.total_or_key_metric === "string" && data.total_or_key_metric.trim()
-      ? data.total_or_key_metric.trim()
-      : null;
+      : "Agreement";
+  const parties = Array.isArray(data.parties_involved)
+    ? data.parties_involved.filter((p): p is string => typeof p === "string" && p.trim().length > 0)
+    : [];
+  const riskLevel = asRiskLevel(data.risk_level);
+  const riskScore =
+    typeof data.risk_score === "number" && Number.isFinite(data.risk_score)
+      ? Math.round(data.risk_score)
+      : riskLevel === "HIGH"
+        ? 80
+        : riskLevel === "MEDIUM"
+          ? 50
+          : 20;
+  const redFlagCount = Array.isArray(data.red_flags) ? data.red_flags.length : 0;
 
   return {
     job_id: record.job_id,
-    filename: record.filename ?? "document.pdf",
+    filename: record.filename ?? "agreement.pdf",
     document_type: docType,
-    title_or_vendor: title,
-    total_or_key_metric: metric,
+    parties_summary: parties.join(" · "),
+    risk_level: riskLevel,
+    risk_score: riskScore,
+    red_flag_count: redFlagCount,
     duration_ms: durationMs,
     completed_at: record.updated_at ?? new Date().toISOString(),
     record: { ...record, duration_ms: durationMs },
@@ -69,7 +81,6 @@ export default function HomePage() {
   const abortControllerRef = useRef<AbortController | null>(null);
   const previewUrlRef = useRef<string | null>(null);
 
-  // Keep a ref synced for safe cleanup without recreating object URLs.
   useEffect(() => {
     previewUrlRef.current = previewUrl;
   }, [previewUrl]);
@@ -175,9 +186,9 @@ export default function HomePage() {
         setActiveJob((prev) => {
           if (prev?.status !== record.status) {
             if (record.status === "COMPLETED") {
-              setLiveAnnouncement("Extraction complete. Your structured details are ready.");
+              setLiveAnnouncement("Contract audit complete. Risk score and red flags are ready.");
             } else if (record.status === "FAILED") {
-              setLiveAnnouncement("Extraction could not be completed for this document.");
+              setLiveAnnouncement("Audit could not be completed for this document.");
             }
           }
           return enrichedRecord;
@@ -194,7 +205,7 @@ export default function HomePage() {
         const message =
           err instanceof Error
             ? err.message
-            : "Unable to check extraction progress. Please try again.";
+            : "Unable to check audit progress. Please try again.";
         setPollError(message);
         if (pollErrorsRef.current >= MAX_CONSECUTIVE_POLL_ERRORS) {
           setPollPaused(true);
@@ -231,7 +242,7 @@ export default function HomePage() {
     setUploadError(null);
     setPollError(null);
     setIsUploading(true);
-    setLiveAnnouncement(`Uploading ${file.name}.`);
+    setLiveAnnouncement(`Uploading ${file.name} for risk audit.`);
 
     try {
       const queued = await uploadPdfDocument(file);
@@ -243,7 +254,7 @@ export default function HomePage() {
       };
       setStagedFile(null);
       setActiveJob(initialRecord);
-      setLiveAnnouncement("Upload complete. Extracting key details from your document.");
+      setLiveAnnouncement("Upload complete. Auditing clauses for red flags.");
     } catch (err) {
       uploadStartRef.current = null;
       const message =
@@ -263,7 +274,7 @@ export default function HomePage() {
     setPollError(null);
     setActiveJob(null);
     attachPreviewFile(file);
-    setLiveAnnouncement(`Selected ${file.name}. Click Extract Document to begin.`);
+    setLiveAnnouncement(`Selected ${file.name}. Click Audit Document to begin.`);
   }
 
   async function handleTrySample(id: SamplePdfId) {
@@ -288,7 +299,7 @@ export default function HomePage() {
     setPollError(null);
     setPollPaused(false);
     setResetSignal((count) => count + 1);
-    setLiveAnnouncement("Ready for a new PDF upload.");
+    setLiveAnnouncement("Ready for a new contract upload.");
   }
 
   function handleResumePolling() {
@@ -310,7 +321,7 @@ export default function HomePage() {
       ...item.record,
       duration_ms: item.duration_ms ?? item.record.duration_ms ?? null,
     });
-    setLiveAnnouncement(`Loaded extraction for ${item.title_or_vendor}.`);
+    setLiveAnnouncement(`Loaded audit report for ${item.document_type}.`);
   }
 
   const hasPreview = Boolean(previewUrl && previewFilename);
@@ -344,11 +355,19 @@ export default function HomePage() {
               }}
               aria-hidden="true"
             >
-              <FileText size={17} weight="bold" />
+              <ShieldCheck size={18} weight="bold" />
             </div>
-            <span className="truncate text-[0.95rem] font-semibold tracking-tight">
-              DocuFlow
-            </span>
+            <div className="flex min-w-0 items-baseline gap-2">
+              <span className="truncate text-[0.95rem] font-semibold tracking-tight">
+                DocuFlow
+              </span>
+              <span
+                className="hidden truncate text-xs sm:inline"
+                style={{ color: "var(--text-soft)" }}
+              >
+                Contract &amp; Offer-Letter Risk Auditor
+              </span>
+            </div>
           </button>
 
           <div className="flex items-center gap-2">
@@ -374,22 +393,22 @@ export default function HomePage() {
 
         <div className="mb-7 max-w-4xl">
           <h1 className="text-3xl font-semibold leading-[1.12] tracking-tight sm:text-5xl">
-            Turn any PDF into{" "}
+            Spot contract{" "}
             <span className="italic font-normal" style={{ color: "var(--accent)" }}>
-              structured
+              red flags
             </span>{" "}
-            data.
+            before you sign.
           </h1>
           <p
-            className="mt-3 max-w-[56ch] text-base leading-relaxed"
+            className="mt-3 max-w-[60ch] text-base leading-relaxed"
             style={{ color: "var(--text-muted)" }}
           >
-            Upload an invoice, resume, or contract—or test a live sample PDF in one click—to
-            inspect pages side by side with extracted insights.
+            DocuFlow is an AI Contract &amp; Offer-Letter Risk Auditor. Upload an agreement—or
+            launch a live sample PDF—to score risk, catch hidden traps, and get negotiation tips.
           </p>
         </div>
 
-        {/* Unified split-screen workbench */}
+        {/* Unified split-screen auditor workspace */}
         <div className="workbench-frame overflow-hidden rounded-2xl">
           <div className="grid grid-cols-1 lg:grid-cols-12">
             <div
@@ -438,10 +457,10 @@ export default function HomePage() {
                     style={{ color: "var(--text)" }}
                   >
                     {activeJob
-                      ? "Extraction Dashboard"
+                      ? "Risk Audit Report"
                       : stagedFile
-                        ? "Ready to Extract"
-                        : "What DocuFlow Extracts"}
+                        ? "Ready to Audit"
+                        : "Sample Audit Reports"}
                   </h2>
                   {activeJob ? (
                     <p
@@ -453,11 +472,11 @@ export default function HomePage() {
                     </p>
                   ) : stagedFile ? (
                     <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
-                      Preview your PDF on the left, then click Extract Document.
+                      Review your PDF on the left, then click Audit Document to run the audit.
                     </p>
                   ) : (
                     <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
-                      Explore sample outputs or launch a live sample PDF from the left panel.
+                      Preview risk scoring below or click a live sample PDF on the left.
                     </p>
                   )}
                 </div>
@@ -514,7 +533,7 @@ export default function HomePage() {
                       color: "var(--status-failed-fg)",
                     }}
                   >
-                    <p className="text-sm font-semibold">We could not extract this document</p>
+                    <p className="text-sm font-semibold">We could not audit this document</p>
                     <p className="mt-1.5 text-sm leading-relaxed">
                       {activeJob.error_msg ??
                         "Please make sure the PDF contains readable text (not a blank or locked file) and try again."}

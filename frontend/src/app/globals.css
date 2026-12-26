@@ -37,6 +37,13 @@
   --status-failed-fg-light: #991b1b;
   --status-failed-border-light: #fca5a5;
 
+  --risk-medium-bg-light: #fffbeb;
+  --risk-medium-fg-light: #92400e;
+  --risk-medium-border-light: #fcd34d;
+  --risk-medium-stroke-light: #d97706;
+  --risk-high-stroke-light: #dc2626;
+  --risk-low-stroke-light: #059669;
+
   --json-key-light: #047857;
   --json-string-light: #18181b;
   --json-literal-light: #71717a;
@@ -73,6 +80,13 @@
   --status-failed-fg-dark: #fca5a5;
   --status-failed-border-dark: rgb(248 113 113 / 0.38);
 
+  --risk-medium-bg-dark: rgb(245 158 11 / 0.12);
+  --risk-medium-fg-dark: #fcd34d;
+  --risk-medium-border-dark: rgb(251 191 36 / 0.36);
+  --risk-medium-stroke-dark: #fbbf24;
+  --risk-high-stroke-dark: #f87171;
+  --risk-low-stroke-dark: #34d399;
+
   --json-key-dark: #6ee7b7;
   --json-string-dark: #f4f4f5;
   --json-literal-dark: #a1a1aa;
@@ -105,6 +119,12 @@
   --status-failed-bg: var(--status-failed-bg-light);
   --status-failed-fg: var(--status-failed-fg-light);
   --status-failed-border: var(--status-failed-border-light);
+  --risk-medium-bg: var(--risk-medium-bg-light);
+  --risk-medium-fg: var(--risk-medium-fg-light);
+  --risk-medium-border: var(--risk-medium-border-light);
+  --risk-medium-stroke: var(--risk-medium-stroke-light);
+  --risk-high-stroke: var(--risk-high-stroke-light);
+  --risk-low-stroke: var(--risk-low-stroke-light);
   --json-key: var(--json-key-light);
   --json-string: var(--json-string-light);
   --json-literal: var(--json-literal-light);
@@ -137,6 +157,12 @@
     --status-failed-bg: var(--status-failed-bg-dark);
     --status-failed-fg: var(--status-failed-fg-dark);
     --status-failed-border: var(--status-failed-border-dark);
+    --risk-medium-bg: var(--risk-medium-bg-dark);
+    --risk-medium-fg: var(--risk-medium-fg-dark);
+    --risk-medium-border: var(--risk-medium-border-dark);
+    --risk-medium-stroke: var(--risk-medium-stroke-dark);
+    --risk-high-stroke: var(--risk-high-stroke-dark);
+    --risk-low-stroke: var(--risk-low-stroke-dark);
     --json-key: var(--json-key-dark);
     --json-string: var(--json-string-dark);
     --json-literal: var(--json-literal-dark);
@@ -191,6 +217,18 @@
       var(--status-failed-border-light),
       var(--status-failed-border-dark)
     );
+    --risk-medium-bg: light-dark(var(--risk-medium-bg-light), var(--risk-medium-bg-dark));
+    --risk-medium-fg: light-dark(var(--risk-medium-fg-light), var(--risk-medium-fg-dark));
+    --risk-medium-border: light-dark(
+      var(--risk-medium-border-light),
+      var(--risk-medium-border-dark)
+    );
+    --risk-medium-stroke: light-dark(
+      var(--risk-medium-stroke-light),
+      var(--risk-medium-stroke-dark)
+    );
+    --risk-high-stroke: light-dark(var(--risk-high-stroke-light), var(--risk-high-stroke-dark));
+    --risk-low-stroke: light-dark(var(--risk-low-stroke-light), var(--risk-low-stroke-dark));
     --json-key: light-dark(var(--json-key-light), var(--json-key-dark));
     --json-string: light-dark(var(--json-string-light), var(--json-string-dark));
     --json-literal: light-dark(var(--json-literal-light), var(--json-literal-dark));

@@ -1,12 +1,22 @@
 export type JobStatus = "PROCESSING" | "COMPLETED" | "FAILED";
+export type RiskLevel = "LOW" | "MEDIUM" | "HIGH";
 
-export interface ExtractedDocument {
+export interface RedFlag {
+  clause_title: string;
+  severity: RiskLevel;
+  explanation: string;
+  negotiation_tip: string;
+}
+
+export interface ContractAuditReport {
   document_type: string;
-  title_or_vendor: string;
-  date: string | null;
-  total_or_key_metric: string | null;
-  summary: string;
-  entities: string[];
+  parties_involved: string[];
+  effective_date_or_duration: string;
+  risk_level: RiskLevel;
+  risk_score: number;
+  executive_summary: string;
+  red_flags: RedFlag[];
+  key_obligations: string[];
 }
 
 export interface UploadResponse {
@@ -20,7 +30,7 @@ export interface JobRecord {
   filename?: string | null;
   s3_bucket?: string | null;
   s3_key?: string | null;
-  extracted_data?: ExtractedDocument | Record<string, unknown> | null;
+  extracted_data?: ContractAuditReport | Record<string, unknown> | null;
   error_msg?: string | null;
   model_used?: string | null;
   created_at?: string | null;
@@ -32,8 +42,10 @@ export interface HistoryItem {
   job_id: string;
   filename: string;
   document_type: string;
-  title_or_vendor: string;
-  total_or_key_metric: string | null;
+  parties_summary: string;
+  risk_level: RiskLevel;
+  risk_score: number;
+  red_flag_count: number;
   duration_ms: number | null;
   completed_at: string;
   record: JobRecord;

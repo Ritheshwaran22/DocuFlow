@@ -1,8 +1,8 @@
 # DocuFlow AWS
 
-Production-ready, event-driven AI document extraction pipeline built on **FastAPI**, **Amazon S3**, **Amazon DynamoDB**, **AWS Lambda**, **Google Gemini (`google-genai`)**, and **Next.js (App Router)**.
+Production-ready, event-driven **AI Contract & Offer-Letter Risk Auditor** built on **FastAPI**, **Amazon S3**, **Amazon DynamoDB**, **AWS Lambda**, **Google Gemini (`google-genai`)**, and **Next.js (App Router)**.
 
-Users upload a PDF from the Vercel-hosted web UI. The FastAPI backend records a `PROCESSING` job in DynamoDB and stores the raw PDF in S3 under `incoming/{job_id}/{filename}`. S3 triggers a Python 3.11 Lambda worker that extracts text with `pypdf`, runs schema-enforced extraction via Gemini, and writes the structured JSON result (or error message) back to DynamoDB while the frontend polls every 2 seconds.
+Users upload a contract, NDA, or employment offer letter from the Vercel-hosted web UI. The FastAPI backend records a `PROCESSING` job in DynamoDB and stores the raw PDF in S3 under `incoming/{job_id}/{filename}`. S3 triggers a Python 3.11 Lambda worker that extracts text with `pypdf`, runs a legal-ops red-flag audit via Gemini, and writes the structured risk report (or error message) back to DynamoDB while the frontend polls every 2 seconds.
 
 > [!NOTE]
 > **Gemini Model & SDK Note:** As of December 1, 2026, `gemini-2.5-flash` is deprecated and no longer selectable in Google AI Studio (API traffic routes to `gemini-3.5-flash-lite`). DocuFlow defaults to **`gemini-helium`** via the current **`google-genai >= 3.8.0` Interactions API** (`response_format` with `type: "text"`, `mime_type: "application/json"`, and `schema: ExtractedDocument.model_json_schema()`). Override the model at any time with the `GEMINI_MODEL` environment variable.
@@ -60,18 +60,29 @@ DocuFlow/
 └── README.md
 ```
 
-## Extracted JSON Schema
+## Contract Audit JSON Schema
 
-Every processed document is strictly validated against `ExtractedDocument` (`lambda_worker/schema.py`, `extra="forbid"`):
+Every processed agreement is strictly validated against `ExtractedDocument` (`lambda_worker/schema.py`, `extra="forbid"`):
 
 ```json
 {
-  "document_type": "Invoice",
-  "title_or_vendor": "Acme Cloud Systems",
-  "date": "2026-12-01",
-  "total_or_key_metric": "$1,250.00",
-  "summary": "Monthly cloud infrastructure invoice from Acme Cloud Systems.",
-  "entities": ["Acme Cloud Systems", "INV-2026-1201", "USD"]
+  "document_type": "Employment Offer Letter",
+  "parties_involved": ["Northstar AI Labs Inc.", "Priya Nair"],
+  "effective_date_or_duration": "Effective 2027-01-18, at-will employment",
+  "risk_level": "HIGH",
+  "risk_score": 82,
+  "executive_summary": "Competitive compensation package, but includes an overbroad 18-month non-compete, off-hours IP capture, and a 24-month bonus clawback.",
+  "red_flags": [
+    {
+      "clause_title": "18-Month Global Non-Compete",
+      "severity": "HIGH",
+      "explanation": "Restricts joining competing software or AI firms worldwide without paid garden leave.",
+      "negotiation_tip": "Ask to remove the clause or narrow it to named direct competitors for 6 months with paid garden leave."
+    }
+  ],
+  "key_obligations": [
+    "Provide 90 days written notice before voluntary resignation."
+  ]
 }
 ```
 

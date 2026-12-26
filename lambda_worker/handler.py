@@ -4,8 +4,9 @@ Pipeline per record:
 1. Parse bucket, URL-decoded key, and job_id from incoming/{job_id}/{filename}.
 2. Download the raw PDF from Amazon S3.
 3. Extract text across all pages using pypdf.
-4. Extract structured JSON via the Google GenAI Interactions API (google-genai >= 3.8.0)
-   using a strict Pydantic schema (ExtractedDocument).
+4. Run a legal-ops contract & offer-letter red-flag audit via the Google GenAI
+   Interactions API (google-genai >= 3.8.0) using a strict Pydantic schema
+   (ExtractedDocument).
    NOTE: gemini-2.5-flash is deprecated as of December 1, 2026 (no longer selectable in
    Google AI Studio; API traffic routes to gemini-3.5-flash-lite). This worker defaults
    to ``gemini-helium`` per current Gemini API guidance; override via GEMINI_MODEL.
@@ -38,10 +39,17 @@ DEFAULT_MAX_TEXT_CHARS = 120_000
 MAX_ERROR_MSG_CHARS = 2_000
 
 SYSTEM_INSTRUCTION = (
-    "You are a precise document extraction engine. Read the provided PDF text "
-    "and return strictly valid JSON matching the requested schema. Extract only "
-    "facts supported by the document; use null when date or total_or_key_metric "
-    "is not present, and list key named entities concisely."
+    "You are a sharp senior legal-ops contract auditor reviewing agreements and "
+    "offer letters on behalf of the signing employee, freelancer, or customer. "
+    "Audit the provided PDF text carefully for non-compete and non-solicitation traps, "
+    "IP assignment overreach (including off-hours/side-project capture and portfolio bans), "
+    "notice-period imbalances and unilateral termination rights, signing-bonus clawbacks, "
+    "hidden penalties or liquidated damages, auto-renewal traps, uncapped liability, "
+    "one-sided indemnification, payment-term skew, and restrictive governing-law venues. "
+    "Return strictly valid JSON matching the requested schema. Cite only facts and "
+    "clauses supported by the document text. Score risk fairly from 0 to 100 "
+    "(0-34 LOW, 35-69 MEDIUM, 70-100 HIGH) and write concrete, practical negotiation "
+    "tips for every red flag."
 )
 
 _BOTO_CONFIG = Config(
@@ -122,7 +130,7 @@ def call_gemini_extraction(
     api_key: str | None = None,
     client: Any | None = None,
 ) -> tuple[ExtractedDocument, str]:
-    """Call Gemini via google-genai Interactions API and validate with Pydantic.
+    """Audit contract text via google-genai Interactions API and validate with Pydantic.
 
     Note: ``response_format`` with ``type="text"`` and ``mime_type="application/json"``
     is the current google-genai >= 3.8.0 Interactions API equivalent of legacy
@@ -143,7 +151,9 @@ def call_gemini_extraction(
     max_chars = _get_max_text_chars()
     truncated_text = document_text[:max_chars]
     prompt = (
-        "Extract the structured metadata from the following PDF document text.\n\n"
+        "Audit the following contract or offer letter and identify risk score, "
+        "red-flag clauses, practical negotiation tips, parties, effective date/duration, "
+        "executive summary, and key obligations.\n\n"
         "--- DOCUMENT START ---\n"
         f"{truncated_text}\n"
         "--- DOCUMENT END ---"
@@ -175,7 +185,7 @@ def update_job_completed(
     extracted: ExtractedDocument,
     model_used: str,
 ) -> None:
-    """Persist COMPLETED status and validated JSON extraction in DynamoDB."""
+    """Persist COMPLETED status and validated audit report JSON in DynamoDB."""
     table.update_item(
         Key={"job_id": job_id},
         UpdateExpression=(
@@ -240,11 +250,11 @@ def process_record(
         )
         update_job_completed(table, job_id, extracted_doc, model_used)
 
-        logger.info("Completed extraction for job_id=%s using %s", job_id, model_used)
+        logger.info("Completed contract audit for job_id=%s using %s", job_id, model_used)
         return {"job_id": job_id, "status": "COMPLETED", "model_used": model_used}
     except Exception as exc:
         error_msg = f"{type(exc).__name__}: {exc}"
-        logger.exception("Extraction failed for job_id=%s", job_id)
+        logger.exception("Contract audit failed for job_id=%s", job_id)
         try:
             update_job_failed(table, job_id, error_msg)
         except Exception:

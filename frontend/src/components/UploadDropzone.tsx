@@ -1,13 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent, type MouseEvent } from "react";
-import {
-  Briefcase,
-  Receipt,
-  Scales,
-  UploadSimple,
-  WarningCircle,
-} from "@phosphor-icons/react";
+import { FileText, ShieldWarning, Signature, UploadSimple, WarningCircle } from "@phosphor-icons/react";
 import { SAMPLE_PDF_SPECS, type SamplePdfId } from "@/lib/samplePdfs";
 
 const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024;
@@ -27,9 +21,9 @@ function isPdfFile(file: File): boolean {
 }
 
 function getSampleIcon(id: SamplePdfId) {
-  if (id === "invoice") return Receipt;
-  if (id === "resume") return Briefcase;
-  return Scales;
+  if (id === "offer") return FileText;
+  if (id === "nda") return ShieldWarning;
+  return Signature;
 }
 
 export function UploadDropzone({
@@ -169,10 +163,10 @@ export function UploadDropzone({
             className="text-base font-semibold tracking-tight"
             style={{ color: "var(--text)" }}
           >
-            {compact ? "Upload Another PDF" : "Upload Document"}
+            {compact ? "Audit Another Agreement" : "Upload Contract or Offer Letter"}
           </h2>
           <p id={hintId} className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
-            Drop a PDF anywhere below or click to browse. Instant side-by-side preview (up to 25 MB).
+            Drop a PDF anywhere below to preview pages alongside flagged clauses (up to 25 MB).
           </p>
         </div>
 
@@ -216,10 +210,10 @@ export function UploadDropzone({
 
             <div className="space-y-1.5">
               <p className="text-sm font-medium" style={{ color: "var(--text)" }}>
-                {isDragging ? "Release PDF to preview" : "Drop your PDF here"}
+                {isDragging ? "Release PDF to preview & audit" : "Drop your agreement PDF here"}
               </p>
               <p className="text-xs" style={{ color: "var(--text-soft)" }}>
-                Invoices · Receipts · Resumes · Contracts · Reports
+                Offer Letters · NDAs · Freelance &amp; Vendor Contracts
               </p>
             </div>
 
@@ -237,10 +231,10 @@ export function UploadDropzone({
           </div>
         </div>
 
-        {/* One-Click Live Sample PDFs */}
+        {/* One-Click Live Sample Agreements */}
         <div className="mt-5">
           <p className="mb-2.5 text-xs font-medium" style={{ color: "var(--text-soft)" }}>
-            Try with a sample PDF
+            Test live with a sample PDF
           </p>
           <div className="flex flex-wrap gap-2">
             {SAMPLE_PDF_SPECS.map((sample) => {
@@ -287,7 +281,7 @@ export function UploadDropzone({
       <ol
         className="mt-8 grid grid-cols-3 gap-2 border-t pt-4 text-xs"
         style={{ borderColor: "var(--border)", color: "var(--text-soft)" }}
-        aria-label="Extraction steps"
+        aria-label="Audit steps"
       >
         <li className="flex flex-col gap-0.5">
           <span className="font-mono font-semibold" style={{ color: "var(--text)" }}>
@@ -299,13 +293,13 @@ export function UploadDropzone({
           <span className="font-mono font-semibold" style={{ color: "var(--text)" }}>
             02
           </span>
-          <span>AI Extraction</span>
+          <span>Flag Risk Traps</span>
         </li>
         <li className="flex flex-col gap-0.5">
           <span className="font-mono font-semibold" style={{ color: "var(--text)" }}>
             03
           </span>
-          <span>Copy &amp; Export</span>
+          <span>Negotiate Better</span>
         </li>
       </ol>
     </section>

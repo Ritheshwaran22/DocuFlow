@@ -155,19 +155,26 @@ def test_get_job_returns_completed_payload_and_normalizes_decimals(
         Item={
             "job_id": job_id,
             "status": "COMPLETED",
-            "filename": "receipt.pdf",
+            "filename": "offer_letter.pdf",
             "s3_bucket": TEST_BUCKET,
-            "s3_key": f"incoming/{job_id}/receipt.pdf",
+            "s3_key": f"incoming/{job_id}/offer_letter.pdf",
             "model_used": "gemini-helium",
             "extracted_data": {
-                "document_type": "Receipt",
-                "title_or_vendor": "Cloud Coffee",
-                "date": "2026-12-10",
-                "total_or_key_metric": "$18.50",
-                "summary": "Team coffee receipt.",
-                "entities": ["Cloud Coffee"],
-                "page_count": Decimal("2"),
-                "confidence": Decimal("0.98"),
+                "document_type": "Employment Offer Letter",
+                "parties_involved": ["Nebula AI Inc.", "Alex Rivera"],
+                "effective_date_or_duration": "Starts 2027-01-15 (At-will)",
+                "risk_level": "HIGH",
+                "risk_score": Decimal("78"),
+                "executive_summary": "Offer letter includes broad IP assignment and a 12-month non-compete.",
+                "red_flags": [
+                    {
+                        "clause_title": "Broad IP Assignment",
+                        "severity": "HIGH",
+                        "explanation": "Claims ownership over personal off-hours projects.",
+                        "negotiation_tip": "Carve out prior inventions and unrelated off-hours work.",
+                    }
+                ],
+                "key_obligations": ["90-day resignation notice", "Confidentiality covenant"],
             },
         }
     )
@@ -178,10 +185,11 @@ def test_get_job_returns_completed_payload_and_normalizes_decimals(
     body = response.json()
     assert body["job_id"] == job_id
     assert body["status"] == "COMPLETED"
-    assert body["extracted_data"]["document_type"] == "Receipt"
-    assert body["extracted_data"]["page_count"] == 2
-    assert isinstance(body["extracted_data"]["page_count"], int)
-    assert body["extracted_data"]["confidence"] == pytest.approx(0.98)
+    assert body["extracted_data"]["document_type"] == "Employment Offer Letter"
+    assert body["extracted_data"]["risk_level"] == "HIGH"
+    assert body["extracted_data"]["risk_score"] == 78
+    assert isinstance(body["extracted_data"]["risk_score"], int)
+    assert body["extracted_data"]["red_flags"][0]["severity"] == "HIGH"
 
 
 def test_get_job_not_found_returns_404(api_client: TestClient) -> None:

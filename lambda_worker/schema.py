@@ -1,13 +1,41 @@
-"""Strict Pydantic schema for Gemini structured document extraction."""
+"""Strict Pydantic schema for AI contract and offer-letter red-flag auditing."""
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
+
+RiskLevel = Literal["LOW", "MEDIUM", "HIGH"]
+
+
+class RedFlag(BaseModel):
+    """A single risky or imbalanced clause identified in a contract or offer letter."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    clause_title: str = Field(
+        ...,
+        min_length=1,
+        description="Short descriptive name of the flagged clause (e.g., 'Overbroad Non-Compete').",
+    )
+    severity: RiskLevel = Field(
+        ...,
+        description="Risk severity level for the signer: LOW, MEDIUM, or HIGH.",
+    )
+    explanation: str = Field(
+        ...,
+        min_length=1,
+        description="Plain-language explanation of why this clause creates legal or financial risk.",
+    )
+    negotiation_tip: str = Field(
+        ...,
+        min_length=1,
+        description="Concrete, actionable redline or negotiation suggestion to reduce the risk.",
+    )
 
 
 class ExtractedDocument(BaseModel):
-    """Structured fields extracted from an uploaded PDF document."""
+    """Structured contract-audit intelligence extracted from a PDF document."""
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -15,35 +43,48 @@ class ExtractedDocument(BaseModel):
         ...,
         min_length=1,
         description=(
-            "Category of the document, such as Invoice, Receipt, Contract, "
-            "Resume, Bank Statement, Purchase Order, Report, or Memo."
+            "Category of agreement, e.g. 'Employment Offer Letter', 'Freelance NDA', "
+            "'Service Agreement', 'Vendor Contract', or 'Consulting Agreement'."
         ),
     )
-    title_or_vendor: str = Field(
+    parties_involved: list[str] = Field(
+        default_factory=list,
+        description="Named legal entities or individuals entering into the agreement.",
+    )
+    effective_date_or_duration: str = Field(
         ...,
         min_length=1,
-        description="Primary document title or issuing vendor/organization name.",
-    )
-    date: Optional[str] = Field(
-        default=None,
-        description="Primary document date (prefer ISO 8601 YYYY-MM-DD) or null if not present.",
-    )
-    total_or_key_metric: Optional[str] = Field(
-        default=None,
         description=(
-            "Grand total amount (with currency) or headline quantitative metric "
-            "reported in the document, or null if not present."
+            "Effective date, start date, term length, or renewal period "
+            "(use 'Not specified' if absent)."
         ),
     )
-    summary: str = Field(
+    risk_level: RiskLevel = Field(
+        ...,
+        description="Overall risk rating for the reviewing party: LOW, MEDIUM, or HIGH.",
+    )
+    risk_score: int = Field(
+        ...,
+        ge=0,
+        le=100,
+        description=(
+            "Overall numeric risk score from 0 (balanced, low risk) to 100 "
+            "(severely one-sided, high risk). Guide: 0-34 LOW, 35-69 MEDIUM, 70-100 HIGH."
+        ),
+    )
+    executive_summary: str = Field(
         ...,
         min_length=1,
-        description="Concise 1-3 sentence summary of the document's purpose and key takeaways.",
+        description="Concise 2-3 sentence legal-ops summary highlighting main terms and risk posture.",
     )
-    entities: list[str] = Field(
+    red_flags: list[RedFlag] = Field(
         default_factory=list,
         description=(
-            "Key named entities mentioned in the document "
-            "(people, organizations, invoice/account numbers, locations, products)."
+            "Risky or imbalanced clauses found in the document (e.g., non-compete traps, "
+            "IP overreach, notice-period imbalances, clawbacks, or hidden penalties)."
         ),
+    )
+    key_obligations: list[str] = Field(
+        default_factory=list,
+        description="Specific actionable duties, deadlines, restrictions, or deliverables required.",
     )

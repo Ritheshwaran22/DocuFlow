@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CaretDown, ClockCounterClockwise, Trash } from "@phosphor-icons/react";
 import type { HistoryItem } from "@/lib/types";
+import { getRiskPalette } from "./RiskScoreGauge";
 
 interface RecentExtractionsProps {
   items: HistoryItem[];
@@ -40,9 +41,7 @@ export function RecentDocumentsMenu({
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-      }
+      if (event.key === "Escape") setOpen(false);
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -97,7 +96,7 @@ export function RecentDocumentsMenu({
             style={{ borderColor: "var(--border)" }}
           >
             <span className="text-xs font-semibold" style={{ color: "var(--text)" }}>
-              Recent Documents
+              Recent Audits
             </span>
             {items.length > 0 && (
               <button
@@ -115,12 +114,13 @@ export function RecentDocumentsMenu({
           </div>
           {items.length === 0 ? (
             <p className="px-4 py-6 text-center text-xs leading-relaxed" style={{ color: "var(--text-soft)" }}>
-              No documents processed yet. Upload a PDF or try a sample to build your session history.
+              No audits yet. Upload a contract or run a sample PDF to save session history.
             </p>
           ) : (
             <ul className="max-h-72 overflow-y-auto py-1">
               {items.map((item) => {
                 const isActive = item.job_id === activeJobId;
+                const palette = getRiskPalette(item.risk_level);
                 return (
                   <li key={item.job_id}>
                     <button
@@ -136,26 +136,22 @@ export function RecentDocumentsMenu({
                       }}
                     >
                       <div className="min-w-0 flex-1">
-                        <p
-                          className="truncate text-xs font-semibold"
-                          style={{ color: "var(--text)" }}
-                        >
-                          {item.title_or_vendor}
+                        <p className="truncate text-xs font-semibold" style={{ color: "var(--text)" }}>
+                          {item.document_type}
                         </p>
-                        <p
-                          className="mt-0.5 truncate text-[11px]"
-                          style={{ color: "var(--text-soft)" }}
-                        >
-                          {item.document_type} · {item.filename}
+                        <p className="mt-0.5 truncate text-[11px]" style={{ color: "var(--text-soft)" }}>
+                          {item.parties_summary || item.filename}
                         </p>
                       </div>
                       <span
-                        className="shrink-0 font-mono text-[10px] tabular-nums"
-                        style={{ color: isActive ? "var(--accent)" : "var(--text-soft)" }}
+                        className="shrink-0 rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums"
+                        style={{
+                          backgroundColor: palette.bg,
+                          borderColor: palette.border,
+                          color: palette.fg,
+                        }}
                       >
-                        {typeof item.duration_ms === "number"
-                          ? `${(item.duration_ms / 1000).toFixed(1)}s`
-                          : formatRelativeTime(item.completed_at)}
+                        {item.risk_score}
                       </span>
                     </button>
                   </li>
@@ -187,7 +183,7 @@ export function RecentExtractions({
           style={{ color: "var(--text)" }}
         >
           <ClockCounterClockwise size={16} style={{ color: "var(--text-soft)" }} aria-hidden="true" />
-          <span>Recent Documents</span>
+          <span>Recent Audits</span>
           <span
             className="rounded-full px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
             style={{
@@ -212,13 +208,14 @@ export function RecentExtractions({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => {
           const isActive = item.job_id === activeJobId;
+          const palette = getRiskPalette(item.risk_level);
           return (
             <div
               key={item.job_id}
               className="group flex items-start justify-between gap-2 rounded-xl border p-4 transition-colors"
               style={{
                 backgroundColor: isActive ? "var(--surface-subtle)" : "var(--surface)",
-                borderColor: isActive ? "var(--accent-border)" : "var(--border)",
+                borderColor: isActive ? palette.border : "var(--border)",
               }}
             >
               <button
@@ -226,16 +223,16 @@ export function RecentExtractions({
                 onClick={() => onSelect(item)}
                 className="min-w-0 flex-1 text-left"
               >
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className="rounded-md border px-1.5 py-0.5 text-[11px] font-medium"
+                    className="rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums"
                     style={{
-                      backgroundColor: isActive ? "var(--accent-soft)" : "var(--surface-subtle)",
-                      borderColor: isActive ? "var(--accent-border)" : "var(--border)",
-                      color: isActive ? "var(--accent)" : "var(--text-muted)",
+                      backgroundColor: palette.bg,
+                      borderColor: palette.border,
+                      color: palette.fg,
                     }}
                   >
-                    {item.document_type}
+                    {item.risk_level} · {item.risk_score}
                   </span>
                   <span className="font-mono text-[11px] tabular-nums" style={{ color: "var(--text-soft)" }}>
                     {typeof item.duration_ms === "number"
@@ -243,25 +240,19 @@ export function RecentExtractions({
                       : formatRelativeTime(item.completed_at)}
                   </span>
                 </div>
-                <p
-                  className="mt-2 truncate text-sm font-semibold"
-                  style={{ color: "var(--text)" }}
-                >
-                  {item.title_or_vendor}
+                <p className="mt-2 truncate text-sm font-semibold" style={{ color: "var(--text)" }}>
+                  {item.document_type}
                 </p>
-                <p
-                  className="mt-0.5 truncate text-xs"
-                  style={{ color: "var(--text-soft)" }}
-                >
-                  {item.total_or_key_metric ? `${item.total_or_key_metric} · ` : ""}
-                  {item.filename}
+                <p className="mt-0.5 truncate text-xs" style={{ color: "var(--text-soft)" }}>
+                  {item.red_flag_count} {item.red_flag_count === 1 ? "flag" : "flags"} ·{" "}
+                  {item.parties_summary || item.filename}
                 </p>
               </button>
 
               <button
                 type="button"
                 onClick={() => onRemove(item.job_id)}
-                aria-label={`Remove ${item.title_or_vendor} from history`}
+                aria-label={`Remove ${item.filename} from history`}
                 className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100"
                 style={{ color: "var(--text-soft)" }}
               >

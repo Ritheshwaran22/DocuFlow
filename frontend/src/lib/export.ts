@@ -1,4 +1,4 @@
-import type { ExtractedDocument } from "./types";
+import type { ContractAuditReport } from "./types";
 
 function legacyCopy(text: string): boolean {
   const previousFocus = document.activeElement as HTMLElement | null;
@@ -28,10 +28,56 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
   }
 }
 
+export function formatAuditReportMarkdown(
+  report: ContractAuditReport | Record<string, unknown>,
+  filename?: string | null
+): string {
+  const data = report as Partial<ContractAuditReport>;
+  const lines: string[] = [];
+  lines.push(`# DocuFlow Contract Audit Report`);
+  if (filename) lines.push(`File: ${filename}`);
+  lines.push(`Document Type: ${data.document_type ?? "Unknown"}`);
+  lines.push(
+    `Risk Rating: ${data.risk_level ?? "UNKNOWN"} (${data.risk_score ?? 0}/100)`
+  );
+  if (Array.isArray(data.parties_involved) && data.parties_involved.length > 0) {
+    lines.push(`Parties: ${data.parties_involved.join(", ")}`);
+  }
+  if (data.effective_date_or_duration) {
+    lines.push(`Term / Effective Date: ${data.effective_date_or_duration}`);
+  }
+  lines.push("");
+  lines.push("## Executive Summary");
+  lines.push(data.executive_summary ?? "No summary available.");
+  lines.push("");
+
+  const flags = Array.isArray(data.red_flags) ? data.red_flags : [];
+  lines.push(`## Red Flags (${flags.length})`);
+  if (flags.length === 0) {
+    lines.push("No material red-flag clauses detected.");
+  } else {
+    flags.forEach((flag, idx) => {
+      lines.push(`${idx + 1}. [${flag.severity}] ${flag.clause_title}`);
+      lines.push(`   Why it matters: ${flag.explanation}`);
+      lines.push(`   Negotiation tip: ${flag.negotiation_tip}`);
+    });
+  }
+  lines.push("");
+
+  const obligations = Array.isArray(data.key_obligations) ? data.key_obligations : [];
+  lines.push(`## Key Obligations (${obligations.length})`);
+  if (obligations.length === 0) {
+    lines.push("No specific obligations listed.");
+  } else {
+    obligations.forEach((item) => lines.push(`- [ ] ${item}`));
+  }
+  return lines.join("\n");
+}
+
 function sanitizeBaseName(filename?: string | null): string {
-  const raw = (filename ?? "docuflow-extract").replace(/\.pdf$/i, "");
+  const raw = (filename ?? "docuflow-audit").replace(/\.pdf$/i, "");
   const cleaned = raw.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
-  return cleaned || "docuflow-extract";
+  return cleaned || "docuflow-audit";
 }
 
 function triggerDownload(blob: Blob, filename: string): void {
@@ -46,37 +92,11 @@ function triggerDownload(blob: Blob, filename: string): void {
 }
 
 export function downloadJsonFile(
-  data: ExtractedDocument | Record<string, unknown>,
+  data: ContractAuditReport | Record<string, unknown>,
   sourceFilename?: string | null
 ): void {
   const blob = new Blob([JSON.stringify(data, null, 2)], {
     type: "application/json;charset=utf-8",
   });
-  triggerDownload(blob, `${sanitizeBaseName(sourceFilename)}.json`);
-}
-
-function csvCell(value: unknown): string {
-  const text =
-    value === null || value === undefined
-      ? ""
-      : Array.isArray(value)
-        ? value.join("; ")
-        : typeof value === "object"
-          ? JSON.stringify(value)
-          : String(value);
-  return `"${text.replace(/"/g, '""')}"`;
-}
-
-export function downloadCsvFile(
-  data: ExtractedDocument | Record<string, unknown>,
-  sourceFilename?: string | null
-): void {
-  const rows: string[] = ["field,value"];
-  for (const [key, value] of Object.entries(data)) {
-    rows.push(`${csvCell(key)},${csvCell(value)}`);
-  }
-  const blob = new Blob([rows.join("\r\n")], {
-    type: "text/csv;charset=utf-8",
-  });
-  triggerDownload(blob, `${sanitizeBaseName(sourceFilename)}.csv`);
+  triggerDownload(blob, `${sanitizeBaseName(sourceFilename)}-audit.json`);
 }

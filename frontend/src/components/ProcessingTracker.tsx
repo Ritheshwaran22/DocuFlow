@@ -8,9 +8,9 @@ interface ProcessingTrackerProps {
 }
 
 const STAGES = [
-  { label: "Document uploaded", detail: "Securely queued for processing" },
-  { label: "Reading PDF pages", detail: "Parsing multi-line text and structure" },
-  { label: "Extracting key fields", detail: "Building summary, metrics, and entities" },
+  { label: "Agreement uploaded", detail: "Queued for private audit" },
+  { label: "Scanning clauses", detail: "Parsing terms, dates, and definitions" },
+  { label: "Scoring red flags", detail: "Evaluating traps and negotiation tips" },
 ];
 
 export function ProcessingTracker({ filename }: ProcessingTrackerProps) {
@@ -38,10 +38,10 @@ export function ProcessingTracker({ filename }: ProcessingTrackerProps) {
               className="block truncate text-sm font-semibold"
               style={{ color: "var(--text)" }}
             >
-              Analyzing {filename ?? "your document"}…
+              Auditing {filename ?? "your agreement"}…
             </label>
             <p className="mt-0.5 text-xs" style={{ color: "var(--text-muted)" }}>
-              Extracted insights appear automatically when ready.
+              Risk score, red flags, and negotiation tips appear automatically when ready.
             </p>
           </div>
           <span
@@ -55,7 +55,7 @@ export function ProcessingTracker({ filename }: ProcessingTrackerProps) {
 
         <progress id="job-progress" className="extraction-progress" />
 
-        <ol className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="Extraction progress stages">
+        <ol className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="Audit progress stages">
           {STAGES.map((stage, idx) => {
             const isDone = idx < activeStageIndex;
             const isCurrent = idx === activeStageIndex;
@@ -92,21 +92,19 @@ export function ProcessingTracker({ filename }: ProcessingTrackerProps) {
                     />
                   ) : null}
                 </span>
-                <div className="min-w-0">
-                  <p
-                    className="truncate text-xs font-medium"
-                    style={{ color: isDone || isCurrent ? "var(--text)" : "var(--text-soft)" }}
-                  >
-                    {stage.label}
-                  </p>
-                </div>
+                <p
+                  className="truncate text-xs font-medium"
+                  style={{ color: isDone || isCurrent ? "var(--text)" : "var(--text-soft)" }}
+                >
+                  {stage.label}
+                </p>
               </li>
             );
           })}
         </ol>
       </div>
 
-      {/* Skeleton matching the final Document Dossier layout */}
+      {/* Audit Report Skeleton */}
       <div
         aria-hidden="true"
         className="space-y-5 rounded-xl border p-5"
@@ -115,28 +113,24 @@ export function ProcessingTracker({ filename }: ProcessingTrackerProps) {
           backgroundColor: "var(--surface-subtle)",
         }}
       >
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex items-center justify-between gap-4">
           <div className="flex-1 space-y-2.5">
-            <div className="skeleton-block h-5 w-24 rounded-full" />
-            <div className="skeleton-block h-7 w-2/3" />
+            <div className="skeleton-block h-5 w-36 rounded-full" />
+            <div className="skeleton-block h-4 w-3/4" />
+            <div className="skeleton-block h-3 w-1/2" />
           </div>
-          <div className="skeleton-block h-14 w-32 shrink-0 rounded-xl" />
+          <div className="skeleton-block h-20 w-28 shrink-0 rounded-xl" />
         </div>
 
         <div className="space-y-2 border-l-2 pl-4" style={{ borderColor: "var(--border-strong)" }}>
-          <div className="skeleton-block h-3 w-16" />
+          <div className="skeleton-block h-3 w-28" />
           <div className="skeleton-block h-4 w-full" />
           <div className="skeleton-block h-4 w-5/6" />
         </div>
 
-        <div className="space-y-2.5 border-t pt-4" style={{ borderColor: "var(--border)" }}>
-          <div className="skeleton-block h-3 w-20" />
-          <div className="flex flex-wrap gap-2">
-            <div className="skeleton-block h-7 w-24 rounded-lg" />
-            <div className="skeleton-block h-7 w-32 rounded-lg" />
-            <div className="skeleton-block h-7 w-20 rounded-lg" />
-            <div className="skeleton-block h-7 w-28 rounded-lg" />
-          </div>
+        <div className="space-y-3 border-t pt-4" style={{ borderColor: "var(--border)" }}>
+          <div className="skeleton-block h-28 w-full rounded-xl" />
+          <div className="skeleton-block h-24 w-full rounded-xl" />
         </div>
       </div>
     </div>

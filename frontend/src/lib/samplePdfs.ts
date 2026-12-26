@@ -1,4 +1,4 @@
-export type SamplePdfId = "invoice" | "resume" | "contract";
+export type SamplePdfId = "offer" | "nda" | "vendor";
 
 interface PdfLine {
   text: string;
@@ -15,7 +15,6 @@ export interface SamplePdfSpec {
 }
 
 function escapePdfString(value: string): string {
-  // Strip non-ASCII characters so standard Type1 Helvetica/WinAnsi streams always parse cleanly.
   const ascii = value.replace(/[^\x20-\x7E]/g, " ");
   return ascii.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 }
@@ -35,14 +34,13 @@ function buildMultiLinePdf(lines: PdfLine[]): Uint8Array {
   const encoder = new TextEncoder();
   const commands: string[] = [];
 
-  // Subtle top header rule for crisp visual presentation in embedded PDF viewers.
   commands.push("0.04 0.47 0.34 RG 2 w 54 756 m 558 756 l S");
 
   let cursorY = 730;
   for (const line of lines) {
-    const size = line.size ?? 10.5;
+    const size = line.size ?? 10.2;
     const fontKey = line.font === "bold" ? "F2" : "F1";
-    if (line.text.trim().length > 0 && cursorY >= 48) {
+    if (line.text.trim().length > 0 && cursorY >= 46) {
       commands.push("BT");
       commands.push("0.09 0.09 0.11 rg");
       commands.push(`/${fontKey} ${size} Tf`);
@@ -50,7 +48,7 @@ function buildMultiLinePdf(lines: PdfLine[]): Uint8Array {
       commands.push(`(${escapePdfString(line.text)}) Tj`);
       commands.push("ET");
     }
-    cursorY -= line.gapAfter ?? Math.round(size * 1.55);
+    cursorY -= line.gapAfter ?? Math.round(size * 1.52);
   }
 
   const streamText = `${commands.join("\n")}\n`;
@@ -92,83 +90,84 @@ function buildMultiLinePdf(lines: PdfLine[]): Uint8Array {
 
 export const SAMPLE_PDF_SPECS: SamplePdfSpec[] = [
   {
-    id: "invoice",
-    label: "Sample Invoice",
-    filename: "sample-invoice-acme-cloud.pdf",
+    id: "offer",
+    label: "Sample Startup Offer Letter",
+    filename: "sample-startup-offer-letter.pdf",
     lines: [
-      { text: "INVOICE", font: "bold", size: 20, gapAfter: 24 },
-      { text: "Acme Cloud Systems Inc.", font: "bold", size: 13, gapAfter: 16 },
-      { text: "450 Mission Street, Suite 1400, San Francisco, CA 94105", size: 10, gapAfter: 14 },
-      { text: "billing@acmecloud.example  |  Tax ID: US-94-3829104", size: 10, gapAfter: 26 },
-      { text: "Invoice Number: INV-2026-8841", font: "bold", size: 11, gapAfter: 16 },
-      { text: "Issue Date: 2026-12-18", size: 10.5, gapAfter: 15 },
-      { text: "Due Date: 2027-01-17 (Net 30)", size: 10.5, gapAfter: 24 },
-      { text: "Bill To:", font: "bold", size: 11, gapAfter: 15 },
-      { text: "Northwind Logistics Corp.", size: 10.5, gapAfter: 14 },
-      { text: "Attn: Accounts Payable, 1200 Congress Ave, Austin, TX 78701", size: 10.5, gapAfter: 28 },
-      { text: "Description                                  Qty    Unit Price     Amount", font: "bold", size: 10, gapAfter: 18 },
-      { text: "Production Compute Cluster (us-east-1)        1     $2,400.00   $2,400.00", size: 10, gapAfter: 16 },
-      { text: "Managed PostgreSQL HA Replica                 1       $980.00     $980.00", size: 10, gapAfter: 16 },
-      { text: "Encrypted Object Storage (18 TB)             18        $25.00     $450.00", size: 10, gapAfter: 16 },
-      { text: "Priority Support & SLA Package                1       $450.00     $450.00", size: 10, gapAfter: 28 },
-      { text: "Subtotal: $4,280.00 USD", size: 11, gapAfter: 16 },
-      { text: "Tax (0% Cloud SaaS Exempt): $0.00 USD", size: 10.5, gapAfter: 18 },
-      { text: "TOTAL DUE: $4,280.00 USD", font: "bold", size: 14, gapAfter: 28 },
-      { text: "Payment Terms: Wire or ACH transfer within 30 calendar days.", size: 10, gapAfter: 14 },
-      { text: "Thank you for your business with Acme Cloud Systems.", size: 10, gapAfter: 14 },
+      { text: "EMPLOYMENT OFFER LETTER", font: "bold", size: 19, gapAfter: 24 },
+      { text: "Northstar AI Labs Inc.  |  San Francisco, CA", font: "bold", size: 12, gapAfter: 16 },
+      { text: "Candidate: Priya Nair  |  Role: Senior ML Platform Engineer", size: 10.5, gapAfter: 14 },
+      { text: "Effective Start Date: 2027-01-18  |  Employment Type: At-Will", size: 10.5, gapAfter: 24 },
+      { text: "1. COMPENSATION & SIGNING BONUS CLAWBACK", font: "bold", size: 11, gapAfter: 15 },
+      { text: "Base salary is $165,000/year with 0.25% stock options vesting over 4 years (1-year cliff).", size: 10, gapAfter: 14 },
+      { text: "A $20,000 signing bonus is payable on day 30. If Employee resigns or is terminated for any", size: 10, gapAfter: 13 },
+      { text: "reason within 24 months, Employee must repay 100% of the gross bonus within 15 days.", size: 10, gapAfter: 22 },
+      { text: "2. INTELLECTUAL PROPERTY ASSIGNMENT", font: "bold", size: 11, gapAfter: 15 },
+      { text: "Employee irrevocably assigns to Company all inventions, code, research, and open-source", size: 10, gapAfter: 13 },
+      { text: "contributions created during employment, including work done off-hours on personal devices,", size: 10, gapAfter: 13 },
+      { text: "whether or not related to Company's current business. No prior-inventions schedule applies.", size: 10, gapAfter: 22 },
+      { text: "3. NON-COMPETE & NON-SOLICITATION", font: "bold", size: 11, gapAfter: 15 },
+      { text: "For 18 months after separation, Employee shall not join, advise, or build any software, AI,", size: 10, gapAfter: 13 },
+      { text: "or cloud analytics company worldwide, without paid garden leave or geographic limitation.", size: 10, gapAfter: 22 },
+      { text: "4. NOTICE PERIOD & TERMINATION", font: "bold", size: 11, gapAfter: 15 },
+      { text: "Employee must provide 90 days written notice before resigning. Company may terminate", size: 10, gapAfter: 13 },
+      { text: "employment immediately without notice or severance pay at its sole discretion.", size: 10, gapAfter: 22 },
+      { text: "5. MANDATORY ARBITRATION & GOVERNING LAW", font: "bold", size: 11, gapAfter: 15 },
+      { text: "All disputes are subject to binding individual arbitration in Delaware. Class actions waived.", size: 10, gapAfter: 22 },
+      { text: "Offer expires 2027-01-05. Signed: Elena Vance, VP Engineering (Northstar AI Labs Inc.)", font: "bold", size: 9.8, gapAfter: 14 },
     ],
   },
   {
-    id: "resume",
-    label: "Sample Tech Resume",
-    filename: "sample-resume-maya-krishnan.pdf",
+    id: "nda",
+    label: "Sample Freelance NDA",
+    filename: "sample-freelance-nda.pdf",
     lines: [
-      { text: "MAYA KRISHNAN", font: "bold", size: 20, gapAfter: 20 },
-      { text: "Senior Full-Stack & Applied AI Engineer", font: "bold", size: 12, gapAfter: 16 },
-      { text: "Bengaluru, India  |  maya.krishnan@example.com  |  github.com/mayakrishnan", size: 10, gapAfter: 26 },
-      { text: "SUMMARY", font: "bold", size: 11.5, gapAfter: 16 },
-      { text: "Product-focused software engineer with 6+ years building TypeScript web platforms,", size: 10.5, gapAfter: 15 },
-      { text: "Python APIs, and event-driven AI extraction pipelines on AWS for finance teams.", size: 10.5, gapAfter: 24 },
-      { text: "EXPERIENCE", font: "bold", size: 11.5, gapAfter: 16 },
-      { text: "Staff Software Engineer - Meridian Cloud Technologies (2023 - Present)", font: "bold", size: 10.5, gapAfter: 15 },
-      { text: "- Architected serverless document ingestion handling 1.2M PDFs per month on S3/Lambda.", size: 10, gapAfter: 14 },
-      { text: "- Built real-time Next.js dashboard reducing analyst review time by 64 percent.", size: 10, gapAfter: 20 },
-      { text: "Software Engineer - FinSight Analytics (2020 - 2023)", font: "bold", size: 10.5, gapAfter: 15 },
-      { text: "- Developed FastAPI microservices and PostgreSQL indexing pipelines for audit search.", size: 10, gapAfter: 14 },
-      { text: "- Led SOC 2 automation and CI/CD test coverage using pytest and GitHub Actions.", size: 10, gapAfter: 24 },
-      { text: "EDUCATION", font: "bold", size: 11.5, gapAfter: 16 },
-      { text: "B.Tech in Computer Science & Engineering - NIT Tiruchirappalli (2016 - 2020)", size: 10.5, gapAfter: 15 },
-      { text: "Academic Standing: CGPA 9.1 / 10.0 (First Class with Distinction)", font: "bold", size: 10.5, gapAfter: 24 },
-      { text: "TECHNICAL SKILLS", font: "bold", size: 11.5, gapAfter: 16 },
-      { text: "Python, TypeScript, Next.js, React, FastAPI, AWS Lambda, DynamoDB, S3, Docker, PyTorch", size: 10, gapAfter: 24 },
-      { text: "CERTIFICATIONS", font: "bold", size: 11.5, gapAfter: 16 },
-      { text: "AWS Certified Solutions Architect - Associate  |  Date Updated: 2026-11-18", size: 10, gapAfter: 14 },
+      { text: "NON-DISCLOSURE & CONFIDENTIALITY AGREEMENT", font: "bold", size: 17, gapAfter: 24 },
+      { text: "Effective Date: 2026-12-20  |  Term: Perpetual Obligations", font: "bold", size: 10.5, gapAfter: 16 },
+      { text: "Disclosing Party: Meridian Media Group LLC (New York, NY)", size: 10.5, gapAfter: 14 },
+      { text: "Receiving Party: Jordan Lee, Independent Design Consultant", size: 10.5, gapAfter: 24 },
+      { text: "1. BROAD CONFIDENTIAL INFORMATION DEFINITION", font: "bold", size: 11, gapAfter: 15 },
+      { text: "Confidential Information includes all oral, visual, or written material shared by Meridian,", size: 10, gapAfter: 13 },
+      { text: "whether marked confidential or not, including general industry ideas and public mockups.", size: 10, gapAfter: 22 },
+      { text: "2. PERPETUAL NON-DISCLOSURE & PORTFOLIO BAN", font: "bold", size: 11, gapAfter: 15 },
+      { text: "Consultant's confidentiality obligations survive indefinitely (perpetually) with no expiration.", size: 10, gapAfter: 13 },
+      { text: "Consultant may never reference Meridian's name, project screenshots, or anonymized metrics in", size: 10, gapAfter: 13 },
+      { text: "any personal portfolio, resume, or case study without written board approval.", size: 10, gapAfter: 22 },
+      { text: "3. LIQUIDATED DAMAGES & ONE-WAY INDEMNITY", font: "bold", size: 11, gapAfter: 15 },
+      { text: "Any alleged breach triggers automatic liquidated damages of $50,000 per incident regardless", size: 10, gapAfter: 13 },
+      { text: "of proven harm. Consultant shall indemnify Meridian for all legal fees and indirect damages.", size: 10, gapAfter: 22 },
+      { text: "4. RETURN OF MATERIALS & AUDIT RIGHTS", font: "bold", size: 11, gapAfter: 15 },
+      { text: "Within 24 hours of termination, Consultant must delete all backups and certify destruction.", size: 10, gapAfter: 13 },
+      { text: "Meridian may inspect Consultant's personal laptop upon 48 hours notice at Consultant's cost.", size: 10, gapAfter: 22 },
+      { text: "5. DISPUTE VENUE", font: "bold", size: 11, gapAfter: 15 },
+      { text: "Exclusive venue: state or federal courts in New York County. Only Meridian may seek injunctions.", size: 10, gapAfter: 22 },
+      { text: "Prepared by Meridian Legal Ops - Reference: NDA-2026-409", font: "bold", size: 9.8, gapAfter: 14 },
     ],
   },
   {
-    id: "contract",
-    label: "Sample Service Contract",
-    filename: "sample-contract-helios-msa.pdf",
+    id: "vendor",
+    label: "Sample Vendor Contract",
+    filename: "sample-vendor-contract.pdf",
     lines: [
-      { text: "MASTER SERVICES AGREEMENT", font: "bold", size: 19, gapAfter: 24 },
-      { text: "Agreement Reference: MSA-2026-114", font: "bold", size: 11, gapAfter: 15 },
-      { text: "Effective Date: 2026-12-01", size: 10.5, gapAfter: 24 },
-      { text: "BETWEEN:", font: "bold", size: 11, gapAfter: 15 },
-      { text: "Provider: Brightline Systems LLC, 800 Market Street, Wilmington, DE 19801", size: 10.5, gapAfter: 15 },
-      { text: "Client: Helios Analytics Corp., 2100 Ross Avenue, Dallas, TX 75201", size: 10.5, gapAfter: 24 },
-      { text: "1. SCOPE OF SERVICES", font: "bold", size: 11.5, gapAfter: 15 },
-      { text: "Provider agrees to deliver managed cloud document processing software, API access,", size: 10.5, gapAfter: 14 },
-      { text: "and enterprise technical support with a 99.9 percent monthly uptime SLA.", size: 10.5, gapAfter: 22 },
-      { text: "2. TERM AND FEES", font: "bold", size: 11.5, gapAfter: 15 },
-      { text: "Initial Term: 12 months commencing on December 1, 2026.", size: 10.5, gapAfter: 14 },
-      { text: "Total Annual Contract Value: $48,000.00 USD (billed quarterly in advance).", font: "bold", size: 10.5, gapAfter: 22 },
-      { text: "3. DATA PROTECTION AND CONFIDENTIALITY", font: "bold", size: 11.5, gapAfter: 15 },
-      { text: "All uploaded customer documents remain the sole property of Client and are processed", size: 10.5, gapAfter: 14 },
-      { text: "exclusively to perform requested extractions. Data is encrypted at rest and in transit.", size: 10.5, gapAfter: 22 },
-      { text: "4. TERMINATION AND RENEWAL", font: "bold", size: 11.5, gapAfter: 15 },
-      { text: "Either party may terminate prior to annual renewal with 30 days written notice.", size: 10.5, gapAfter: 14 },
-      { text: "Governing Law: State of Delaware, United States.", size: 10.5, gapAfter: 26 },
-      { text: "Authorized Signatures: Elena Vance (Brightline Systems)  |  David Park (Helios Analytics)", font: "bold", size: 10, gapAfter: 14 },
+      { text: "ENTERPRISE VENDOR MASTER SERVICES AGREEMENT", font: "bold", size: 16.5, gapAfter: 24 },
+      { text: "Agreement ID: MSA-2026-908  |  Effective Date: 2027-01-01", font: "bold", size: 10.5, gapAfter: 16 },
+      { text: "Vendor: CloudForge Software Corp.  |  Customer: Brightline Retail Inc.", size: 10.5, gapAfter: 24 },
+      { text: "1. TERM & AUTOMATIC RENEWAL TRAP", font: "bold", size: 11, gapAfter: 15 },
+      { text: "Initial Term is 24 months at $60,000/year. Agreement automatically renews for successive", size: 10, gapAfter: 13 },
+      { text: "24-month periods unless Customer sends certified mail cancellation at least 120 days prior.", size: 10, gapAfter: 22 },
+      { text: "2. UNILATERAL PRICING & LATE FEES", font: "bold", size: 11, gapAfter: 15 },
+      { text: "Vendor may increase renewal or usage fees by up to 25% upon 15 days email notice.", size: 10, gapAfter: 13 },
+      { text: "Unpaid invoices accrue 2.5% monthly interest plus $500 administrative collection fees.", size: 10, gapAfter: 22 },
+      { text: "3. ASYMMETRIC LIABILITY CAP", font: "bold", size: 11, gapAfter: 15 },
+      { text: "Vendor's total liability for service outages, data loss, or breach is capped at 1 month of fees", size: 10, gapAfter: 13 },
+      { text: "($5,000). Customer's liability and indemnification obligations remain completely uncapped.", size: 10, gapAfter: 22 },
+      { text: "4. EARLY TERMINATION PENALTY", font: "bold", size: 11, gapAfter: 15 },
+      { text: "If Customer terminates early for convenience, 100% of remaining contract fees become due", size: 10, gapAfter: 13 },
+      { text: "immediately. No SLA credits or refunds apply for downtime under 12 consecutive hours.", size: 10, gapAfter: 22 },
+      { text: "5. CUSTOMER DATA & MODEL TRAINING RIGHTS", font: "bold", size: 11, gapAfter: 15 },
+      { text: "Customer grants Vendor a perpetual, royalty-free license to retain and reuse aggregated", size: 10, gapAfter: 13 },
+      { text: "transaction records and feedback to train Vendor's commercial analytics products.", size: 10, gapAfter: 22 },
+      { text: "Authorized Signers: David Park (CloudForge)  |  Sarah Chen (Brightline Retail)", font: "bold", size: 9.8, gapAfter: 14 },
     ],
   },
 ];

@@ -5,7 +5,7 @@ import { SAMPLE_PREVIEWS } from "@/lib/samples";
 import { ExtractionResult } from "./ExtractionResult";
 
 export function SamplePreview() {
-  const [activeId, setActiveId] = useState<(typeof SAMPLE_PREVIEWS)[number]["id"]>("invoice");
+  const [activeId, setActiveId] = useState<(typeof SAMPLE_PREVIEWS)[number]["id"]>("offer");
   const activeSample =
     SAMPLE_PREVIEWS.find((sample) => sample.id === activeId) ?? SAMPLE_PREVIEWS[0];
 
@@ -13,9 +13,9 @@ export function SamplePreview() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
-          className="inline-flex rounded-lg border p-0.5"
+          className="inline-flex flex-wrap rounded-lg border p-0.5"
           role="group"
-          aria-label="Sample document previews"
+          aria-label="Sample audit previews"
           style={{
             backgroundColor: "var(--surface-subtle)",
             borderColor: "var(--border)",
@@ -49,7 +49,7 @@ export function SamplePreview() {
             color: "var(--text-soft)",
           }}
         >
-          Sample Preview
+          Sample Audit
         </span>
       </div>
 

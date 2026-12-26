@@ -140,7 +140,7 @@ export function PdfPreviewPane({
               disabled={isUploading}
               className="btn-primary inline-flex min-h-[2.75rem] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <span>{isUploading ? "Uploading document…" : "Extract Document"}</span>
+              <span>{isUploading ? "Uploading agreement…" : "Audit Document"}</span>
               {!isUploading && <ArrowRight size={16} weight="bold" aria-hidden="true" />}
             </button>
           )}

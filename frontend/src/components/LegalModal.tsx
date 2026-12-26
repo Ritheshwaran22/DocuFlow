@@ -137,10 +137,10 @@ export function LegalModal({ kind, onClose }: LegalModalProps) {
                   sold or shared.
                 </p>
                 <p>
-                  <strong style={{ color: "var(--text)" }}>Accuracy Notice.</strong>{" "}
-                  Automated extraction can occasionally misread complex scans, handwritten notes,
-                  or unusual layouts. Always verify critical dates, totals, and figures against
-                  the original PDF before relying on them.
+                  <strong style={{ color: "var(--text)" }}>Not Legal Advice.</strong>{" "}
+                  DocuFlow provides automated AI risk triage for informational review only and
+                  does not constitute formal legal advice. Always consult a qualified attorney
+                  before signing high-stakes agreements or disputing contract terms.
                 </p>
               </>
             )}

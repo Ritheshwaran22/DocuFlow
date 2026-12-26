@@ -15,9 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DocuFlow | Smart PDF Document Extractor",
+  title: "DocuFlow — AI Contract & Offer-Letter Risk Auditor",
   description:
-    "Upload any invoice, receipt, resume, or report PDF to automatically extract key details in seconds.",
+    "Upload any employment offer letter, freelance NDA, or vendor contract to score risk, flag one-sided clauses, and get negotiation tips in seconds.",
 };
 
 export const viewport: Viewport = {

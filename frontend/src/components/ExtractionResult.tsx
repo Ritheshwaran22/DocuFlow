@@ -2,63 +2,68 @@
 
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Briefcase,
   CalendarBlank,
   Check,
+  CheckSquare,
   Clock,
   Code,
   Copy,
   DownloadSimple,
-  FileText,
-  MagnifyingGlass,
-  Receipt,
-  Scales,
-  Sparkle,
-  SquaresFour,
-  Tag,
+  Lightbulb,
+  Square,
+  UsersThree,
   WarningCircle,
+  ClipboardText,
 } from "@phosphor-icons/react";
-import { copyTextToClipboard, downloadCsvFile, downloadJsonFile } from "@/lib/export";
-import type { ExtractedDocument } from "@/lib/types";
+import {
+  copyTextToClipboard,
+  downloadJsonFile,
+  formatAuditReportMarkdown,
+} from "@/lib/export";
+import type { ContractAuditReport, RedFlag, RiskLevel } from "@/lib/types";
+import { getRiskPalette, RiskScoreGauge } from "./RiskScoreGauge";
 
 interface ExtractionResultProps {
-  data: ExtractedDocument | Record<string, unknown>;
+  data: ContractAuditReport | Record<string, unknown>;
   filename?: string | null;
   durationMs?: number | null;
   isSample?: boolean;
 }
 
-type ViewMode = "dossier" | "json";
+type ViewMode = "audit" | "json";
+type SeverityFilter = "ALL" | RiskLevel;
 
-function readStringField(
-  data: ExtractedDocument | Record<string, unknown>,
-  key: string
-): string | null {
-  const val = (data as Record<string, unknown>)[key];
-  if (typeof val === "string" && val.trim()) {
-    return val.trim();
-  }
-  return null;
+function asRiskLevel(value: unknown): RiskLevel {
+  if (value === "HIGH" || value === "MEDIUM" || value === "LOW") return value;
+  return "LOW";
 }
 
-function readEntities(data: ExtractedDocument | Record<string, unknown>): string[] {
-  const val = (data as Record<string, unknown>).entities;
+function readString(data: Record<string, unknown>, key: string, fallback: string): string {
+  const val = data[key];
+  return typeof val === "string" && val.trim() ? val.trim() : fallback;
+}
+
+function readStringList(data: Record<string, unknown>, key: string): string[] {
+  const val = data[key];
   if (!Array.isArray(val)) return [];
   return val.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
 }
 
-function getDocumentIcon(docType: string) {
-  const lower = docType.toLowerCase();
-  if (lower.includes("invoice") || lower.includes("receipt") || lower.includes("bill")) {
-    return Receipt;
-  }
-  if (lower.includes("resume") || lower.includes("cv")) {
-    return Briefcase;
-  }
-  if (lower.includes("contract") || lower.includes("agreement") || lower.includes("msa")) {
-    return Scales;
-  }
-  return FileText;
+function readRedFlags(data: Record<string, unknown>): RedFlag[] {
+  const val = data.red_flags;
+  if (!Array.isArray(val)) return [];
+  return val
+    .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object"))
+    .map((entry) => ({
+      clause_title: readString(entry, "clause_title", "Flagged Clause"),
+      severity: asRiskLevel(entry.severity),
+      explanation: readString(entry, "explanation", "Review this clause carefully before signing."),
+      negotiation_tip: readString(
+        entry,
+        "negotiation_tip",
+        "Request balanced mutual language with legal review."
+      ),
+    }));
 }
 
 function formatDuration(ms: number): string {
@@ -127,31 +132,40 @@ export function ExtractionResult({
   durationMs,
   isSample = false,
 }: ExtractionResultProps) {
-  const [viewMode, setViewMode] = useState<ViewMode>("dossier");
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
-  const [summaryCopied, setSummaryCopied] = useState(false);
-  const [copiedEntity, setCopiedEntity] = useState<string | null>(null);
-  const [entityQuery, setEntityQuery] = useState("");
+  const raw = data as Record<string, unknown>;
+  const documentType = readString(raw, "document_type", "Agreement");
+  const parties = useMemo(() => readStringList(raw, "parties_involved"), [raw]);
+  const effectiveDuration = readString(raw, "effective_date_or_duration", "Not specified");
+  const riskLevel = asRiskLevel(raw.risk_level);
+  const riskScore =
+    typeof raw.risk_score === "number" && Number.isFinite(raw.risk_score)
+      ? raw.risk_score
+      : riskLevel === "HIGH"
+        ? 80
+        : riskLevel === "MEDIUM"
+          ? 50
+          : 20;
+  const executiveSummary = readString(raw, "executive_summary", "No summary provided.");
+  const redFlags = useMemo(() => readRedFlags(raw), [raw]);
+  const obligations = useMemo(() => readStringList(raw, "key_obligations"), [raw]);
+
+  const [viewMode, setViewMode] = useState<ViewMode>("audit");
+  const [severityFilter, setSeverityFilter] = useState<SeverityFilter>("ALL");
+  const [checkedObligations, setCheckedObligations] = useState<Record<number, boolean>>({});
+  const [copyKind, setCopyKind] = useState<"idle" | "report" | "json" | "failed">("idle");
+  const [copiedTipIdx, setCopiedTipIdx] = useState<number | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
 
   const lastAnnouncementRef = useRef("");
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const formattedJson = useMemo(() => JSON.stringify(data, null, 2), [data]);
-  const documentType = readStringField(data, "document_type") ?? "Document";
-  const titleOrVendor = readStringField(data, "title_or_vendor") ?? "Untitled Document";
-  const date = readStringField(data, "date");
-  const totalOrMetric = readStringField(data, "total_or_key_metric");
-  const summary = readStringField(data, "summary") ?? "No summary available.";
-  const entities = useMemo(() => readEntities(data), [data]);
+  const heroPalette = getRiskPalette(riskLevel);
 
-  const filteredEntities = useMemo(() => {
-    const q = entityQuery.trim().toLowerCase();
-    if (!q) return entities;
-    return entities.filter((entity) => entity.toLowerCase().includes(q));
-  }, [entities, entityQuery]);
-
-  const TypeIcon = getDocumentIcon(documentType);
+  const filteredFlags = useMemo(() => {
+    if (severityFilter === "ALL") return redFlags;
+    return redFlags.filter((flag) => flag.severity === severityFilter);
+  }, [redFlags, severityFilter]);
 
   function announce(msg: string) {
     let message = msg;
@@ -162,37 +176,42 @@ export function ExtractionResult({
     setStatusMessage(message);
   }
 
+  async function handleCopyReport() {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    const md = formatAuditReportMarkdown(data, filename);
+    const ok = await copyTextToClipboard(md);
+    setCopyKind(ok ? "report" : "failed");
+    announce(ok ? "Copied audit report" : "Copy failed");
+    copyTimerRef.current = setTimeout(() => {
+      setCopyKind("idle");
+      setStatusMessage("");
+    }, 2200);
+  }
+
   async function handleCopyJson() {
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     const ok = await copyTextToClipboard(formattedJson);
-    setCopyState(ok ? "copied" : "failed");
+    setCopyKind(ok ? "json" : "failed");
     announce(ok ? "Copied JSON" : "Copy failed");
     copyTimerRef.current = setTimeout(() => {
-      setCopyState("idle");
+      setCopyKind("idle");
       setStatusMessage("");
-    }, 2000);
+    }, 2200);
   }
 
-  async function handleCopySummary() {
-    const ok = await copyTextToClipboard(summary);
+  async function handleCopyTip(tip: string, idx: number) {
+    const ok = await copyTextToClipboard(tip);
     if (!ok) return;
-    setSummaryCopied(true);
-    announce("Copied summary");
+    setCopiedTipIdx(idx);
+    announce("Copied negotiation tip");
     window.setTimeout(() => {
-      setSummaryCopied(false);
+      setCopiedTipIdx((curr) => (curr === idx ? null : curr));
       setStatusMessage("");
-    }, 1800);
+    }, 1500);
   }
 
-  async function handleCopyEntity(entity: string) {
-    const ok = await copyTextToClipboard(entity);
-    if (!ok) return;
-    setCopiedEntity(entity);
-    announce(`Copied ${entity}`);
-    window.setTimeout(() => {
-      setCopiedEntity((current) => (current === entity ? null : current));
-      setStatusMessage("");
-    }, 1400);
+  function toggleObligation(idx: number) {
+    setCheckedObligations((prev) => ({ ...prev, [idx]: !prev[idx] }));
   }
 
   return (
@@ -202,7 +221,7 @@ export function ExtractionResult({
         <div
           className="inline-flex rounded-lg border p-0.5"
           role="group"
-          aria-label="Result view mode"
+          aria-label="Audit output view mode"
           style={{
             backgroundColor: "var(--surface-subtle)",
             borderColor: "var(--border)",
@@ -210,16 +229,16 @@ export function ExtractionResult({
         >
           <button
             type="button"
-            aria-pressed={viewMode === "dossier"}
-            onClick={() => setViewMode("dossier")}
+            aria-pressed={viewMode === "audit"}
+            onClick={() => setViewMode("audit")}
             className="inline-flex min-h-[2rem] items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition-colors"
             style={{
-              backgroundColor: viewMode === "dossier" ? "var(--surface-inset)" : "transparent",
-              color: viewMode === "dossier" ? "var(--text)" : "var(--text-muted)",
+              backgroundColor: viewMode === "audit" ? "var(--surface-inset)" : "transparent",
+              color: viewMode === "audit" ? "var(--text)" : "var(--text-muted)",
             }}
           >
-            <SquaresFour size={14} weight={viewMode === "dossier" ? "fill" : "regular"} aria-hidden="true" />
-            Summary
+            <ClipboardText size={14} aria-hidden="true" />
+            Audit Report
           </button>
           <button
             type="button"
@@ -242,7 +261,7 @@ export function ExtractionResult({
             aria-live="polite"
             className="mr-1 text-xs font-medium"
             style={{
-              color: copyState === "failed" ? "var(--status-failed-fg)" : "var(--accent)",
+              color: copyKind === "failed" ? "var(--status-failed-fg)" : "var(--accent)",
             }}
           >
             {statusMessage}
@@ -250,111 +269,79 @@ export function ExtractionResult({
 
           <button
             type="button"
-            onClick={handleCopyJson}
+            onClick={viewMode === "json" ? handleCopyJson : handleCopyReport}
             className="inline-flex min-h-[2rem] items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-medium transition-transform active:scale-[0.97]"
             style={{
               backgroundColor: "var(--surface-subtle)",
               borderColor:
-                copyState === "copied"
+                copyKind === "report" || copyKind === "json"
                   ? "var(--accent-border)"
-                  : copyState === "failed"
+                  : copyKind === "failed"
                     ? "var(--status-failed-border)"
                     : "var(--border)",
               color:
-                copyState === "copied"
+                copyKind === "report" || copyKind === "json"
                   ? "var(--accent)"
-                  : copyState === "failed"
+                  : copyKind === "failed"
                     ? "var(--status-failed-fg)"
                     : "var(--text)",
             }}
           >
-            {copyState === "copied" ? (
+            {copyKind === "report" || copyKind === "json" ? (
               <Check size={13} weight="bold" aria-hidden="true" />
-            ) : copyState === "failed" ? (
+            ) : copyKind === "failed" ? (
               <WarningCircle size={13} weight="bold" aria-hidden="true" />
             ) : (
               <Copy size={13} aria-hidden="true" />
             )}
-            <span>Copy JSON</span>
+            <span>{viewMode === "json" ? "Copy JSON" : "Copy Audit Report"}</span>
           </button>
 
           {!isSample && (
-            <>
-              <button
-                type="button"
-                onClick={() => downloadJsonFile(data, filename)}
-                className="inline-flex min-h-[2rem] items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-medium transition-transform active:scale-[0.97]"
-                style={{
-                  backgroundColor: "var(--surface-subtle)",
-                  borderColor: "var(--border)",
-                  color: "var(--text)",
-                }}
-              >
-                <DownloadSimple size={13} weight="bold" aria-hidden="true" />
-                <span>Download JSON</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => downloadCsvFile(data, filename)}
-                className="inline-flex min-h-[2rem] items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-medium transition-transform active:scale-[0.97]"
-                style={{
-                  backgroundColor: "var(--surface-subtle)",
-                  borderColor: "var(--border)",
-                  color: "var(--text)",
-                }}
-              >
-                <DownloadSimple size={13} weight="bold" aria-hidden="true" />
-                <span>CSV</span>
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => downloadJsonFile(data, filename)}
+              className="inline-flex min-h-[2rem] items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-medium transition-transform active:scale-[0.97]"
+              style={{
+                backgroundColor: "var(--surface-subtle)",
+                borderColor: "var(--border)",
+                color: "var(--text)",
+              }}
+            >
+              <DownloadSimple size={13} weight="bold" aria-hidden="true" />
+              <span>JSON</span>
+            </button>
           )}
         </div>
       </div>
 
-      {viewMode === "dossier" ? (
+      {viewMode === "audit" ? (
         <div className="space-y-6">
-          {/* Hero Summary Banner */}
+          {/* Risk Score Gauge + Metadata Banner */}
           <div
             className="rounded-xl border p-5"
             style={{
               backgroundColor: "var(--surface-subtle)",
-              borderColor: "var(--border)",
-              backgroundImage:
-                "linear-gradient(135deg, var(--accent-soft) 0%, transparent 58%)",
+              borderColor: heroPalette.border,
+              backgroundImage: `linear-gradient(135deg, ${heroPalette.bg} 0%, transparent 62%)`,
             }}
           >
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0 space-y-2.5">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 flex-1 space-y-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold"
+                    className="rounded-full border px-2.5 py-0.5 text-xs font-semibold"
                     style={{
-                      backgroundColor: "var(--accent-soft)",
-                      borderColor: "var(--accent-border)",
-                      color: "var(--accent)",
+                      backgroundColor: "var(--surface)",
+                      borderColor: "var(--border-strong)",
+                      color: "var(--text)",
                     }}
                   >
-                    <TypeIcon size={13} weight="fill" aria-hidden="true" />
-                    <span>{documentType}</span>
+                    {documentType}
                   </span>
-
-                  {date && (
-                    <span
-                      className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] tabular-nums"
-                      style={{
-                        backgroundColor: "var(--surface)",
-                        borderColor: "var(--border)",
-                        color: "var(--text-muted)",
-                      }}
-                    >
-                      <CalendarBlank size={12} aria-hidden="true" />
-                      <span>{date}</span>
-                    </span>
-                  )}
-
                   {typeof durationMs === "number" && durationMs > 0 && (
                     <span
-                      className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] tabular-nums"
+                      className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] tabular-nums"
                       style={{
                         backgroundColor: "var(--surface)",
                         borderColor: "var(--border)",
@@ -367,147 +354,235 @@ export function ExtractionResult({
                   )}
                 </div>
 
-                <h3
-                  className="text-2xl font-semibold tracking-tight"
-                  style={{ color: "var(--text)" }}
-                >
-                  {titleOrVendor}
-                </h3>
-              </div>
-
-              {totalOrMetric && (
-                <div
-                  className="shrink-0 rounded-xl border px-4 py-3 sm:text-right"
-                  style={{
-                    backgroundColor: "var(--surface)",
-                    borderColor: "var(--accent-border)",
-                  }}
-                >
+                {parties.length > 0 && (
                   <p
-                    className="flex items-center gap-1 text-[11px] font-medium sm:justify-end"
-                    style={{ color: "var(--accent)" }}
-                  >
-                    <Sparkle size={12} weight="fill" aria-hidden="true" />
-                    <span>Total / Key Metric</span>
-                  </p>
-                  <p
-                    className="mt-1 font-mono text-xl font-semibold tracking-tight tabular-nums"
+                    className="flex items-start gap-1.5 text-sm font-medium"
                     style={{ color: "var(--text)" }}
                   >
-                    {totalOrMetric}
+                    <UsersThree
+                      size={16}
+                      className="mt-0.5 shrink-0"
+                      style={{ color: "var(--text-soft)" }}
+                      aria-hidden="true"
+                    />
+                    <span>{parties.join(" · ")}</span>
                   </p>
-                </div>
-              )}
+                )}
+
+                <p
+                  className="flex items-center gap-1.5 text-xs"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  <CalendarBlank size={13} aria-hidden="true" />
+                  <span>{effectiveDuration}</span>
+                </p>
+              </div>
+
+              <RiskScoreGauge score={riskScore} level={riskLevel} />
             </div>
           </div>
 
           {/* Executive Summary */}
-          <div className="border-l-2 pl-4" style={{ borderColor: "var(--accent)" }}>
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <h4 className="text-xs font-semibold" style={{ color: "var(--text-soft)" }}>
-                Executive Summary
-              </h4>
-              <button
-                type="button"
-                onClick={handleCopySummary}
-                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors"
-                style={{ color: summaryCopied ? "var(--accent)" : "var(--text-soft)" }}
-              >
-                {summaryCopied ? (
-                  <Check size={12} weight="bold" aria-hidden="true" />
-                ) : (
-                  <Copy size={12} aria-hidden="true" />
-                )}
-                <span>{summaryCopied ? "Copied" : "Copy summary"}</span>
-              </button>
-            </div>
-            <p
-              className="max-w-[72ch] text-[0.9375rem] leading-relaxed"
-              style={{ color: "var(--text)" }}
-            >
-              {summary}
+          <div className="border-l-2 pl-4" style={{ borderColor: heroPalette.stroke }}>
+            <h4 className="mb-1 text-xs font-semibold" style={{ color: "var(--text-soft)" }}>
+              Executive Summary
+            </h4>
+            <p className="max-w-[72ch] text-sm leading-relaxed" style={{ color: "var(--text)" }}>
+              {executiveSummary}
             </p>
           </div>
 
-          {/* Key Entities */}
-          <div className="border-t pt-5" style={{ borderColor: "var(--border)" }}>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h4
-                className="inline-flex items-center gap-1.5 text-xs font-semibold"
-                style={{ color: "var(--text-soft)" }}
-              >
-                <Tag size={13} aria-hidden="true" />
-                <span>Key Entities</span>
-                <span
-                  className="rounded-full px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
-                  style={{
-                    backgroundColor: "var(--surface-inset)",
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  {entities.length}
-                </span>
+          {/* Color-Coded Red-Flag Cards */}
+          <div className="space-y-3 border-t pt-5" style={{ borderColor: "var(--border)" }}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-xs font-semibold" style={{ color: "var(--text-soft)" }}>
+                Flagged Clauses ({redFlags.length})
               </h4>
 
-              {entities.length > 4 && (
-                <div className="relative">
-                  <MagnifyingGlass
-                    size={13}
-                    className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2"
-                    style={{ color: "var(--text-soft)" }}
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    value={entityQuery}
-                    onChange={(e) => setEntityQuery(e.target.value)}
-                    placeholder="Filter entities…"
-                    aria-label="Filter extracted entities"
-                    className="h-8 w-44 rounded-lg border pr-2.5 pl-8 text-xs outline-none transition-colors"
-                    style={{
-                      backgroundColor: "var(--surface-subtle)",
-                      borderColor: "var(--border)",
-                      color: "var(--text)",
-                    }}
-                  />
+              {redFlags.length > 1 && (
+                <div className="flex flex-wrap gap-1" role="group" aria-label="Filter red flags by severity">
+                  {(["ALL", "HIGH", "MEDIUM", "LOW"] as SeverityFilter[]).map((level) => {
+                    const active = severityFilter === level;
+                    return (
+                      <button
+                        key={level}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setSeverityFilter(level)}
+                        className="rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors"
+                        style={{
+                          backgroundColor: active ? "var(--surface-inset)" : "transparent",
+                          borderColor: active ? "var(--border-strong)" : "var(--border)",
+                          color: active ? "var(--text)" : "var(--text-soft)",
+                        }}
+                      >
+                        {level === "ALL" ? "All" : level}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
 
-            {filteredEntities.length > 0 ? (
-              <ul className="flex flex-wrap gap-2" role="list">
-                {filteredEntities.map((entity, idx) => {
-                  const isCopied = copiedEntity === entity;
+            {filteredFlags.length === 0 ? (
+              <p
+                className="rounded-xl border px-4 py-3 text-sm"
+                style={{
+                  backgroundColor: "var(--surface-subtle)",
+                  borderColor: "var(--border)",
+                  color: "var(--text-muted)",
+                }}
+              >
+                {redFlags.length === 0
+                  ? "No material red-flag clauses detected in this document."
+                  : `No ${severityFilter} severity flags found.`}
+              </p>
+            ) : (
+              <ul className="space-y-3" role="list">
+                {filteredFlags.map((flag, idx) => {
+                  const palette = getRiskPalette(flag.severity);
+                  const { Icon } = palette;
+                  const tipCopied = copiedTipIdx === idx;
+
                   return (
-                    <li key={`${entity}-${idx}`}>
-                      <button
-                        type="button"
-                        onClick={() => handleCopyEntity(entity)}
-                        title="Click to copy"
-                        className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-all duration-150 hover:-translate-y-[1px] active:scale-[0.97]"
+                    <li
+                      key={`${flag.clause_title}-${idx}`}
+                      className="rounded-xl border p-4 space-y-3"
+                      style={{
+                        backgroundColor: "var(--surface-subtle)",
+                        borderColor: palette.border,
+                      }}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <h5
+                          className="text-sm font-semibold tracking-tight"
+                          style={{ color: "var(--text)" }}
+                        >
+                          {flag.clause_title}
+                        </h5>
+                        <span
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide"
+                          style={{
+                            backgroundColor: palette.bg,
+                            borderColor: palette.border,
+                            color: palette.fg,
+                          }}
+                        >
+                          <Icon size={11} weight="fill" aria-hidden="true" />
+                          <span>{flag.severity}</span>
+                        </span>
+                      </div>
+
+                      <p className="text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                        {flag.explanation}
+                      </p>
+
+                      <div
+                        className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-start sm:justify-between"
                         style={{
-                          backgroundColor: isCopied
-                            ? "var(--accent-soft)"
-                            : "var(--surface-subtle)",
-                          borderColor: isCopied ? "var(--accent-border)" : "var(--border)",
-                          color: isCopied ? "var(--accent)" : "var(--text)",
+                          backgroundColor: "var(--surface)",
+                          borderColor: "var(--border)",
                         }}
                       >
-                        {isCopied && <Check size={12} weight="bold" aria-hidden="true" />}
-                        <span>{entity}</span>
+                        <div className="flex items-start gap-2 min-w-0">
+                          <Lightbulb
+                            size={15}
+                            weight="fill"
+                            className="mt-0.5 shrink-0"
+                            style={{ color: "var(--accent)" }}
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0">
+                            <p
+                              className="text-[11px] font-semibold"
+                              style={{ color: "var(--accent)" }}
+                            >
+                              Negotiation Tip
+                            </p>
+                            <p
+                              className="mt-0.5 text-xs leading-relaxed"
+                              style={{ color: "var(--text)" }}
+                            >
+                              {flag.negotiation_tip}
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyTip(flag.negotiation_tip, idx)}
+                          className="inline-flex shrink-0 items-center gap-1 self-end rounded-md border px-2 py-1 text-[11px] font-medium sm:self-start"
+                          style={{
+                            backgroundColor: "var(--surface-subtle)",
+                            borderColor: tipCopied ? "var(--accent-border)" : "var(--border)",
+                            color: tipCopied ? "var(--accent)" : "var(--text-muted)",
+                          }}
+                        >
+                          {tipCopied ? (
+                            <Check size={11} weight="bold" aria-hidden="true" />
+                          ) : (
+                            <Copy size={11} aria-hidden="true" />
+                          )}
+                          <span>{tipCopied ? "Copied" : "Copy"}</span>
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+
+          {/* Key Obligations Checklist */}
+          <div className="space-y-2.5 border-t pt-5" style={{ borderColor: "var(--border)" }}>
+            <h4 className="text-xs font-semibold" style={{ color: "var(--text-soft)" }}>
+              Key Obligations Checklist ({obligations.length})
+            </h4>
+
+            {obligations.length === 0 ? (
+              <p className="text-sm" style={{ color: "var(--text-soft)" }}>
+                No specific obligations listed.
+              </p>
+            ) : (
+              <ul className="space-y-2" role="list">
+                {obligations.map((item, idx) => {
+                  const checked = Boolean(checkedObligations[idx]);
+                  return (
+                    <li key={`${item}-${idx}`}>
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={checked}
+                        onClick={() => toggleObligation(idx)}
+                        className="flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors"
+                        style={{
+                          backgroundColor: checked ? "var(--accent-soft)" : "var(--surface-subtle)",
+                          borderColor: checked ? "var(--accent-border)" : "var(--border)",
+                          color: checked ? "var(--text-muted)" : "var(--text)",
+                        }}
+                      >
+                        {checked ? (
+                          <CheckSquare
+                            size={17}
+                            weight="fill"
+                            className="mt-0.5 shrink-0"
+                            style={{ color: "var(--accent)" }}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Square
+                            size={17}
+                            className="mt-0.5 shrink-0"
+                            style={{ color: "var(--text-soft)" }}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className={checked ? "line-through" : ""}>{item}</span>
                       </button>
                     </li>
                   );
                 })}
               </ul>
-            ) : entities.length > 0 ? (
-              <p className="text-xs" style={{ color: "var(--text-soft)" }}>
-                No entities match &ldquo;{entityQuery}&rdquo;.
-              </p>
-            ) : (
-              <p className="text-sm" style={{ color: "var(--text-soft)" }}>
-                No key entities detected in this document.
-              </p>
             )}
           </div>
         </div>
